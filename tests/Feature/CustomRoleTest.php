@@ -3,6 +3,7 @@
 use App\Enums\RoleEnum;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\EmployeeId;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Laravel\Sanctum\Sanctum;
@@ -39,7 +40,7 @@ function customRole(string $name, array $permissions = []): Role
  */
 function staffForm(string $role, string $email = 'new.person@example.com'): array
 {
-    return ['title' => 'New Person', 'subtitle' => $email, 'owner' => $role, 'password' => 'first-password-1', 'password_confirmation' => 'first-password-1'];
+    return ['title' => 'New Person', 'subtitle' => $email, 'owner' => $role, 'password' => 'first-password-1', 'password_confirmation' => 'first-password-1', 'image' => '/images/person.jpg', 'employee_id' => EmployeeId::next()];
 }
 
 it('creates a role that starts with the dashboard and shows it on the permissions screen', function () {
