@@ -31,7 +31,8 @@ class SeoController extends Controller
      */
     public function sitemap(): JsonResponse
     {
-        $slugs = fn (string $model, int $limit = 2000): array => $model::query()->orderBy('slug')->limit($limit)->pluck('slug')->all();
+        // One sitemap file may list 50,000 addresses; these limits keep the total below that.
+        $slugs = fn (string $model, int $limit = 10000): array => $model::query()->orderBy('slug')->limit($limit)->pluck('slug')->all();
 
         return response()->json(['data' => [
             'articles' => Article::query()
