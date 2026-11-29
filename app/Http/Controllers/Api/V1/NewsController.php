@@ -12,7 +12,8 @@ use Illuminate\Http\Request;
 class NewsController extends Controller
 {
     /**
-     * The news page: newest story on top, the rest as a list, plus the category filter.
+     * The news page: on top the newest story marked "Featured Article" in the dashboard, when there is one, then
+     * every other story by date, plus the category filter.
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -24,20 +25,21 @@ class NewsController extends Controller
             ->with(['category', 'writer'])
             ->when($request->filled('category'), fn ($query) => $query->whereHas('category', fn ($category) => $category->where('slug', $request->query('category'))));
 
-        $total = (clone $matching)->count();
-        $stories = $matching->latest('published_at')->limit($limit + 1)->get();
-        $featured = $stories->first();
+        $featured = (clone $matching)->where('is_featured', true)->latest('published_at')->first();
+        $others = $matching->when($featured, fn ($query) => $query->whereKeyNot($featured->id));
+        $total = (clone $others)->count();
+        $stories = $others->latest('published_at')->limit($limit)->get();
 
         return response()->json(['data' => [
             'featured' => $featured ? (new ArticleResource($featured))->resolve($request) : null,
-            'articles' => ArticleResource::collection($stories->slice(1, $limit)->values())->resolve($request),
+            'articles' => ArticleResource::collection($stories)->resolve($request),
             'categories' => Category::query()
                 ->whereHas('articles', fn ($query) => $query->visible())
                 ->orderBy('name')
                 ->get(['slug', 'name'])
                 ->map(fn (Category $category): array => ['slug' => $category->slug, 'name' => $category->name])
                 ->all(),
-            'total' => max($total - 1, 0),
+            'total' => $total,
         ]]);
     }
 }

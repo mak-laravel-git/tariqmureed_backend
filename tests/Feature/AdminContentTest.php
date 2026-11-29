@@ -96,18 +96,37 @@ it('shows published articles on the public site and keeps drafts private', funct
 
     $news = $this->getJson('/api/v1/news?limit=5')->assertOk()->json('data');
 
-    expect($news['featured']['slug'])->toBe('published-story')
+    expect($news['featured'])->toBeNull()
+        ->and(array_column($news['articles'], 'slug'))->toBe(['published-story'])
         ->and($news['categories'])->toBe([['slug' => 'international', 'name' => 'International']])
-        ->and($news['total'])->toBe(0);
+        ->and($news['total'])->toBe(1);
 });
 
 it('filters the news page by category', function () {
     $cricket = Category::factory()->create(['name' => 'Cricket', 'slug' => 'cricket']);
     $other = Category::factory()->create(['name' => 'Other', 'slug' => 'other']);
     Article::factory()->for($cricket)->count(2)->create();
-    Article::factory()->for($other)->create();
+    Article::factory()->for($other)->create(['is_featured' => true]);
 
-    $this->getJson('/api/v1/news?category=cricket')->assertOk()->assertJsonCount(1, 'data.articles')->assertJsonPath('data.total', 1);
+    $this->getJson('/api/v1/news?category=cricket')
+        ->assertOk()
+        ->assertJsonPath('data.featured', null)
+        ->assertJsonCount(2, 'data.articles')
+        ->assertJsonPath('data.total', 2);
+});
+
+it('leads the news page with the newest featured story only, and lists the others by date', function () {
+    Article::factory()->create(['slug' => 'latest', 'published_at' => now()->subHour()]);
+    Article::factory()->create(['slug' => 'featured', 'is_featured' => true, 'published_at' => now()->subDay()]);
+    Article::factory()->create(['slug' => 'older-featured', 'is_featured' => true, 'published_at' => now()->subDays(2)]);
+    Article::factory()->create(['slug' => 'oldest', 'published_at' => now()->subDays(3)]);
+    Article::factory()->draft()->create(['slug' => 'featured-draft', 'is_featured' => true]);
+
+    $news = $this->getJson('/api/v1/news?limit=2')->assertOk()->json('data');
+
+    expect($news['featured']['slug'])->toBe('featured')
+        ->and(array_column($news['articles'], 'slug'))->toBe(['latest', 'older-featured'])
+        ->and($news['total'])->toBe(3);
 });
 
 it('lists authors who have published stories', function () {
