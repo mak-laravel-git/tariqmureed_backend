@@ -2,7 +2,9 @@
 
 use App\Enums\RoleEnum;
 use App\Models\Article;
+use App\Models\Player;
 use App\Models\SeoPage;
+use App\Models\Team;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -111,6 +113,23 @@ it('tells the website when a story was last edited so search engines get a true 
 
     expect(Carbon\Carbon::parse($data['updatedAt'])->equalTo($editedAt))->toBeTrue()
         ->and($data['updatedAt'])->not->toBe($data['publishedAt']);
+});
+
+it('leaves nearly empty team and player pages out of the sitemap', function () {
+    $active = Team::factory()->create(['slug' => 'active-side']);
+    $retired = Team::factory()->create(['slug' => 'retired-side']);
+    Team::factory()->create(['slug' => 'empty-side']);
+
+    $career = [['type' => 'ODI', 'batting' => ['matches' => 3, 'runs_scored' => 90]]];
+
+    Player::factory()->for($active)->create(['slug' => 'with-figures', 'career' => $career]);
+    Player::factory()->for($active)->create(['slug' => 'without-figures', 'career' => null]);
+    Player::factory()->for($retired)->create(['slug' => 'empty-figures', 'career' => [], 'date_of_birth' => now()->subYears(60)]);
+
+    $data = $this->getJson('/api/v1/sitemap')->assertOk()->json('data');
+
+    expect($data['teams'])->toBe(['active-side'])
+        ->and($data['players'])->toBe(['with-figures']);
 });
 
 it('keeps a story out of the sitemap and search results when marked do not index', function () {

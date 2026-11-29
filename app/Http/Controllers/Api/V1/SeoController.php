@@ -11,6 +11,7 @@ use App\Models\Team;
 use App\Models\Writer;
 use App\Support\SeoPages;
 use App\Support\SiteSettings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 
 class SeoController extends Controller
@@ -28,11 +29,12 @@ class SeoController extends Controller
 
     /**
      * The addresses for sitemap.xml: stories search engines may index, plus the profile, team, series and match pages.
+     * Teams without a current player and players without career figures are left out: their pages are nearly empty.
      */
     public function sitemap(): JsonResponse
     {
         // One sitemap file may list 50,000 addresses; these limits keep the total below that.
-        $slugs = fn (string $model, int $limit = 10000): array => $model::query()->orderBy('slug')->limit($limit)->pluck('slug')->all();
+        $slugs = fn (Builder $query, int $limit = 10000): array => $query->orderBy('slug')->limit($limit)->pluck('slug')->all();
 
         return response()->json(['data' => [
             'articles' => Article::query()
@@ -47,10 +49,10 @@ class SeoController extends Controller
                     'publishedAt' => $article->published_at?->toIso8601String(),
                 ])
                 ->values(),
-            'writers' => $slugs(Writer::class),
-            'teams' => $slugs(Team::class),
-            'players' => $slugs(Player::class),
-            'series' => $slugs(League::class),
+            'writers' => $slugs(Writer::query()),
+            'teams' => $slugs(Team::query()->withCurrentPlayers()),
+            'players' => $slugs(Player::query()->whereNotNull('career')->whereJsonLength('career', '>', 0)),
+            'series' => $slugs(League::query()),
             // Matches from the last 30 days and the next 30 days: older scorecards are not worth a crawl budget.
             'matches' => Fixture::query()
                 ->whereBetween('starting_at', [now()->subDays(30), now()->addDays(30)])

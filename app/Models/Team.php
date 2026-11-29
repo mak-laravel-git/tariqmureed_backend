@@ -14,6 +14,9 @@ class Team extends Model
     /** @use HasFactory<TeamFactory> */
     use HasFactory;
 
+    /** A player with no match on record is only taken to be still playing up to this age. */
+    public const OLDEST_ACTIVE_AGE = 38;
+
     public $incrementing = false;
 
     protected $guarded = [];
@@ -52,6 +55,20 @@ class Team extends Model
         $query->where(fn (Builder $inner) => $inner
             ->whereIn('id', Fixture::query()->select('local_team_id'))
             ->orWhereIn('id', Fixture::query()->select('visitor_team_id')));
+    }
+
+    /**
+     * Teams whose page can list at least one current player: someone who played for them in the last two years, or
+     * who is young enough to be still playing (the same two rules the team page uses for its squad).
+     *
+     * @param  Builder<Team>  $query
+     */
+    public function scopeWithCurrentPlayers(Builder $query): void
+    {
+        $query->whereHas('players', fn (Builder $players) => $players->where(fn (Builder $current) => $current
+            ->where('last_played_at', '>=', now()->subYears(2))
+            ->orWhereNull('date_of_birth')
+            ->orWhere('date_of_birth', '>=', now()->subYears(self::OLDEST_ACTIVE_AGE))));
     }
 
     public function shortName(): string

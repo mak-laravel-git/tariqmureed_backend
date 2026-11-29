@@ -19,9 +19,6 @@ use Illuminate\Support\Str;
 
 class TeamController extends Controller
 {
-    /** Without any match on record, players older than this are taken to have retired. */
-    private const OLDEST_ACTIVE_AGE = 38;
-
     /** Matches of a team in the home page's "Team Fixtures" section. */
     private const HOME_MATCHES = 30;
 
@@ -216,7 +213,7 @@ class TeamController extends Controller
         return $team->players()
             ->where(fn (Builder $query) => $query
                 ->whereNull('date_of_birth')
-                ->orWhere('date_of_birth', '>=', now()->subYears(self::OLDEST_ACTIVE_AGE)))
+                ->orWhere('date_of_birth', '>=', now()->subYears(Team::OLDEST_ACTIVE_AGE)))
             ->orderBy('fullname')
             ->get();
     }
