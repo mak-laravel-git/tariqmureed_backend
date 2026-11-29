@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\RankingController;
 use App\Http\Controllers\Api\V1\SeoController;
 use App\Http\Controllers\Api\V1\SeriesController;
 use App\Http\Controllers\Api\V1\SiteSettingsController;
+use App\Http\Controllers\Api\V1\StaffProfileController;
 use App\Http\Controllers\Api\V1\StatsController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TickerController;
@@ -118,6 +119,7 @@ Route::get('settings', SiteSettingsController::class)->name('settings.show');
 Route::get('seo', [SeoController::class, 'show'])->name('seo.show');
 Route::get('sitemap', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('pages/{slug}', [PageController::class, 'show'])->name('pages.show');
+Route::get('staff-profiles/{token}', StaffProfileController::class)->middleware('throttle:300,1')->name('staff-profiles.show');
 
 // ── Admin dashboard API (the Next.js admin calls /api/v1/admin/...) ──────────
 Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(function () {
@@ -131,6 +133,9 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
         Route::get('/', 'index')->middleware('can:users.index')->name('index');
         Route::post('/', 'store')->middleware('can:users.create')->name('store');
         Route::get('roles', 'roles')->middleware('can:users.index')->name('roles');
+        Route::get('employee-id', 'employeeId')->middleware('can:users.view')->name('employee-id');
+        Route::put('employee-id-prefix', 'prefix')->middleware('can:users.edit')->name('employee-id-prefix');
+        Route::post('{id}/qr', 'qr')->middleware('can:users.view')->name('qr');
         Route::get('{id}', 'show')->middleware('can:users.view')->name('show');
         Route::put('{id}', 'update')->middleware('can:users.edit')->name('update');
         Route::delete('{id}', 'destroy')->middleware('can:users.delete')->name('destroy');

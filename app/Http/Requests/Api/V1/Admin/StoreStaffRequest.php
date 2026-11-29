@@ -6,7 +6,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * The same account details as an update, and a password is required.
+ * The same account details as an update; a new account also needs a password, a photo and an Employee ID.
  */
 class StoreStaffRequest extends UpdateStaffRequest
 {
@@ -18,6 +18,8 @@ class StoreStaffRequest extends UpdateStaffRequest
         return [
             ...parent::rules(),
             'password' => ['required', 'confirmed', Password::defaults()],
+            'image' => ['required', 'string', 'max:255'],
+            'employee_id' => ['required', 'string', 'max:30'],
         ];
     }
 }

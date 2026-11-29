@@ -2,65 +2,56 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Enums\MatchState;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Fixture;
-use App\Models\League;
 use App\Support\MatchPriority;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class LiveCentreController extends Controller
 {
     /**
-     * The competitions arranged for the home page's Live Match Center in their order, and every other one: those
-     * with matches around now first, internationals before the rest.
+     * The matches in play: those arranged for the home page's Live Match Center in their order, and the others as
+     * the website orders them. A match that is over is on neither list.
      */
     public function index(): JsonResponse
     {
-        $window = [now()->subDays(MatchPriority::WINDOW_DAYS), now()->addDays(MatchPriority::WINDOW_DAYS)];
-        $matches = Fixture::query()
-            ->where(fn (Builder $query) => $query
-                ->whereBetween('starting_at', $window)
-                ->orWhere(fn (Builder $query) => $query->inPlay()))
-            ->get(['league_id'])
-            ->countBy('league_id');
+        $query = Fixture::query()->inPlay()->with(['league', 'localTeam', 'visitorTeam']);
+        MatchPriority::orderLive($query);
+        $live = $query->get()->keyBy('id');
 
-        $leagues = League::query()->orderBy('name')->get(['id', 'name', 'format', 'category'])->keyBy('id');
-        $chosen = collect(MatchPriority::chosen())->map(fn (int $id): ?League => $leagues->get($id))->filter();
+        $arranged = collect(MatchPriority::chosen())->map(fn (int $id): ?Fixture => $live->get($id))->filter();
 
-        $row = fn (League $league): array => [
-            'id' => (string) $league->id,
-            'name' => $league->name,
-            'detail' => collect([$league->category, $league->format])->filter()->implode(' · '),
-            'matches' => (int) $matches->get($league->id, 0),
+        $row = fn (Fixture $fixture): array => [
+            'id' => (string) $fixture->id,
+            'name' => ($fixture->localTeam?->name ?? 'TBC').' v '.($fixture->visitorTeam?->name ?? 'TBC'),
+            'detail' => collect([$fixture->league?->name, $fixture->type])->filter()->implode(' · '),
+            'status' => $fixture->status,
+            'paused' => in_array($fixture->status, MatchState::BREAK_STATUSES, true),
+            'international' => $fixture->league?->category === 'International',
         ];
 
-        $available = $leagues
-            ->except($chosen->pluck('id')->all())
-            ->sortBy(fn (League $league): array => [! $matches->has($league->id), $league->category !== 'International', $league->name]);
-
         return response()->json(['data' => [
-            'windowDays' => MatchPriority::WINDOW_DAYS,
-            'selected' => $chosen->map($row)->values(),
-            'available' => $available->map($row)->values(),
+            'selected' => $arranged->map($row)->values(),
+            'available' => $live->toBase()->except($arranged->pluck('id')->all())->map($row)->values(),
         ]]);
     }
 
     /**
-     * Save the arrangement: the competitions listed go first, in that order.
+     * Save the arrangement: the matches listed go first among the live ones, in that order.
      */
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'leagues' => ['present', 'array'],
-            'leagues.*' => ['integer', 'distinct', 'exists:leagues,id'],
+            'matches' => ['present', 'array'],
+            'matches.*' => ['integer', 'distinct', 'exists:fixtures,id'],
         ]);
 
-        MatchPriority::save($data['leagues']);
+        MatchPriority::save($data['matches']);
 
-        ActivityLog::record($request->user(), 'updated', 'series', 'Live Match Center order');
+        ActivityLog::record($request->user(), 'updated', 'matches', 'Live Match Center order');
 
         return $this->index();
     }

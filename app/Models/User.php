@@ -13,8 +13,8 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'avatar'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable(['name', 'email', 'password', 'avatar', 'phone', 'bio', 'employee_id'])]
+#[Hidden(['password', 'remember_token', 'public_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */

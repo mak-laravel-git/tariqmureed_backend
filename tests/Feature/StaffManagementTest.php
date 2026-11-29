@@ -4,6 +4,7 @@ use App\Enums\RoleEnum;
 use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\User;
+use App\Support\EmployeeId;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Hash;
@@ -42,6 +43,8 @@ function newStaffForm(array $overrides = []): array
         'owner' => 'admin',
         'password' => 'first-password-1',
         'password_confirmation' => 'first-password-1',
+        'image' => '/images/nadia.jpg',
+        'employee_id' => EmployeeId::next(),
         ...$overrides,
     ];
 }

@@ -37,6 +37,10 @@ class UpdateStaffRequest extends FormRequest
             'owner' => ['required', Rule::exists('roles', 'name')->where('guard_name', RoleEnum::ADMIN->guard())],
             // Left empty, the account keeps its password.
             'password' => ['nullable', 'confirmed', Password::defaults()],
+            'image' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'regex:/^[0-9+()\-. ]{5,30}$/'],
+            'bio' => ['nullable', 'string', 'max:2000'],
+            'employee_id' => ['nullable', 'string', 'max:30'],
         ];
     }
 
@@ -53,6 +57,10 @@ class UpdateStaffRequest extends FormRequest
             'owner.exists' => 'Choose one of the roles listed under Roles & Permissions.',
             'password.required' => 'Enter a password for the new account.',
             'password.confirmed' => 'The two passwords do not match.',
+            'image.required' => 'Choose a photo.',
+            'image.max' => 'The photo address is too long. Upload the photo or choose it from the media library.',
+            'phone.regex' => 'Enter a phone number with 5 to 30 digits, spaces or + ( ) - . characters.',
+            'employee_id.required' => 'Press "Generate" to give the account an Employee ID.',
         ];
     }
 }

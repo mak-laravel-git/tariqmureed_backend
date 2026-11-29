@@ -3,6 +3,7 @@
 use App\Enums\RoleEnum;
 use App\Models\Fixture;
 use App\Models\League;
+use App\Models\Team;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -27,9 +28,9 @@ function priorityLeague(int $id, string $name, string $category = 'Domestic'): L
 }
 
 /** A match of the league starting so many hours from now (negative: in the past). */
-function priorityMatch(string $slug, League $league, int $hours, string $status = 'NS'): void
+function priorityMatch(string $slug, League $league, int $hours, string $status = 'NS'): Fixture
 {
-    Fixture::factory()->create(['slug' => $slug, 'league_id' => $league->id, 'status' => $status, 'starting_at' => now()->addHours($hours)]);
+    return Fixture::factory()->create(['slug' => $slug, 'league_id' => $league->id, 'status' => $status, 'starting_at' => now()->addHours($hours)]);
 }
 
 /**
@@ -41,14 +42,12 @@ function prioritySlugs(string $query): array
 }
 
 it('lists upcoming matches by date and time, whatever their competition', function () {
-    signInForLiveCentre();
     $international = priorityLeague(1, 'One Day International', 'International');
     $league = priorityLeague(2, 'Big Bash League');
     priorityMatch('country-in-two-days', $international, 48);
     priorityMatch('league-tomorrow', $league, 26);
     priorityMatch('country-next-month', $international, 24 * 30);
     priorityMatch('league-today', $league, 2);
-    $this->putJson('/api/v1/admin/live-centre', ['leagues' => [1]])->assertOk();
     $expected = ['league-today', 'league-tomorrow', 'country-in-two-days', 'country-next-month'];
 
     expect(prioritySlugs('state=upcoming'))->toBe($expected)
@@ -98,25 +97,52 @@ it('puts the matches being played before those paused for a break', function (st
         ->toBe(['country-playing', 'league-playing', 'country-paused', 'league-paused']);
 })->with(['Innings Break', 'Tea Break', 'Lunch', 'Dinner', 'Int.', 'Stump Day 2']);
 
-it('follows the order arranged in the dashboard before anything else', function () {
+it('puts the matches arranged in the dashboard first among the live ones', function () {
     signInForLiveCentre();
     $international = priorityLeague(1, 'One Day International', 'International');
-    $bigBash = priorityLeague(2, 'Big Bash League');
-    $shield = priorityLeague(3, 'Sheffield Shield');
-    $other = priorityLeague(4, 'Plunket Shield');
-    priorityMatch('other', $other, -1, 'Finished');
-    priorityMatch('country', $international, -2, 'Finished');
-    priorityMatch('big-bash', $bigBash, -3, 'Finished');
-    priorityMatch('shield', $shield, -4, 'Finished');
+    $league = priorityLeague(2, 'Big Bash League');
+    priorityMatch('country', $international, -4, '1st Innings');
+    priorityMatch('league-other', $league, -3, '1st Innings');
+    $second = priorityMatch('league-second', $league, -2, '1st Innings');
+    $first = priorityMatch('league-first', $league, -1, '2nd Innings');
 
-    $this->putJson('/api/v1/admin/live-centre', ['leagues' => [3, 2]])
+    $this->putJson('/api/v1/admin/live-centre', ['matches' => [$first->id, $second->id]])
         ->assertOk()
-        ->assertJsonPath('data.selected.0.name', 'Sheffield Shield')
-        ->assertJsonPath('data.selected.1.name', 'Big Bash League');
+        ->assertJsonPath('data.selected.0.id', (string) $first->id)
+        ->assertJsonPath('data.selected.1.id', (string) $second->id);
 
-    expect(prioritySlugs('state=result&order=priority'))->toBe(['shield', 'big-bash', 'country', 'other']);
+    expect(prioritySlugs('state=live&order=priority'))->toBe(['league-first', 'league-second', 'country', 'league-other']);
 
-    $this->assertDatabaseHas('activity_logs', ['subject' => 'series', 'target' => 'Live Match Center order']);
+    $this->assertDatabaseHas('activity_logs', ['subject' => 'matches', 'target' => 'Live Match Center order']);
+});
+
+it('moves an arranged match down while it is on a break and back when play resumes', function () {
+    signInForLiveCentre();
+    $league = priorityLeague(2, 'Big Bash League');
+    $arranged = priorityMatch('arranged', $league, -1, 'Lunch');
+    priorityMatch('other-paused', $league, -5, 'Lunch');
+    priorityMatch('playing', $league, -2, '1st Innings');
+    $this->putJson('/api/v1/admin/live-centre', ['matches' => [$arranged->id]])->assertOk();
+
+    expect(prioritySlugs('state=live&order=priority'))->toBe(['playing', 'arranged', 'other-paused']);
+
+    $arranged->update(['status' => '2nd Innings']);
+
+    expect(prioritySlugs('state=live&order=priority'))->toBe(['arranged', 'playing', 'other-paused']);
+});
+
+it('leaves results and the plain live list out of the arrangement', function () {
+    signInForLiveCentre();
+    $international = priorityLeague(1, 'One Day International', 'International');
+    $league = priorityLeague(2, 'Big Bash League');
+    $result = priorityMatch('league-result', $league, -3, 'Finished');
+    priorityMatch('country-result', $international, -48, 'Finished');
+    priorityMatch('older-live', $league, -5, '1st Innings');
+    $live = priorityMatch('newer-live', $league, -1, '1st Innings');
+    $this->putJson('/api/v1/admin/live-centre', ['matches' => [$result->id, $live->id]])->assertOk();
+
+    expect(prioritySlugs('state=result&order=priority'))->toBe(['country-result', 'league-result'])
+        ->and(prioritySlugs('state=live'))->toBe(['older-live', 'newer-live']);
 });
 
 it('keeps the other lists in order of time', function () {
@@ -128,50 +154,62 @@ it('keeps the other lists in order of time', function () {
     expect(prioritySlugs('state=result'))->toBe(['league-today', 'country-older']);
 });
 
-it('lists the other competitions for arranging, those with matches around now first', function () {
+it('lists only the matches in play for arranging', function () {
     signInForLiveCentre();
-    priorityLeague(1, 'Asia Cup', 'International');
-    $bigBash = priorityLeague(2, 'Big Bash League');
-    $odi = priorityLeague(3, 'One Day International', 'International');
-    priorityMatch('big-bash', $bigBash, 3);
-    priorityMatch('country', $odi, -48, 'Finished');
-    priorityMatch('country-next-month', $odi, 24 * 30);
+    $league = priorityLeague(2, 'Big Bash League');
+    $india = Team::factory()->create(['name' => 'India']);
+    $england = Team::factory()->create(['name' => 'England']);
+    $paused = priorityMatch('paused', $league, -5, 'Tea Break');
+    $playing = priorityMatch('playing', $league, -1, '1st Innings');
+    $playing->update(['local_team_id' => $india->id, 'visitor_team_id' => $england->id]);
+    priorityMatch('to-come', $league, 3);
+    priorityMatch('over', $league, -8, 'Finished');
 
     $data = $this->getJson('/api/v1/admin/live-centre')->assertOk()->json('data');
 
-    expect($data['windowDays'])->toBe(7)
-        ->and($data['selected'])->toBe([])
-        ->and(collect($data['available'])->pluck('name')->all())->toBe(['One Day International', 'Big Bash League', 'Asia Cup'])
-        ->and($data['available'][0])->toBe(['id' => '3', 'name' => 'One Day International', 'detail' => 'International · T20', 'matches' => 1]);
+    expect($data['selected'])->toBe([])
+        ->and(array_column($data['available'], 'id'))->toBe([(string) $playing->id, (string) $paused->id])
+        ->and($data['available'][0])->toBe(['id' => (string) $playing->id, 'name' => 'India v England', 'detail' => 'Big Bash League · T20I', 'status' => '1st Innings', 'paused' => false, 'international' => false])
+        ->and($data['available'][1]['paused'])->toBeTrue();
+});
+
+it('drops a match that is over from the arranged list', function () {
+    signInForLiveCentre();
+    $league = priorityLeague(2, 'Big Bash League');
+    $match = priorityMatch('ending', $league, -3, '2nd Innings');
+    $this->putJson('/api/v1/admin/live-centre', ['matches' => [$match->id]])->assertOk();
+    $match->update(['status' => 'Finished']);
+
+    $this->getJson('/api/v1/admin/live-centre')->assertOk()->assertJsonPath('data.selected', [])->assertJsonPath('data.available', []);
 });
 
 it('goes back to internationals first when the list is emptied', function () {
     signInForLiveCentre();
     $international = priorityLeague(1, 'One Day International', 'International');
     $league = priorityLeague(2, 'Big Bash League');
-    priorityMatch('league', $league, -1, 'Finished');
-    priorityMatch('country', $international, -2, 'Finished');
+    $pinned = priorityMatch('league', $league, -1, '1st Innings');
+    priorityMatch('country', $international, -2, '1st Innings');
 
-    $this->putJson('/api/v1/admin/live-centre', ['leagues' => [2]])->assertOk();
-    $this->putJson('/api/v1/admin/live-centre', ['leagues' => []])->assertOk()->assertJsonPath('data.selected', []);
+    $this->putJson('/api/v1/admin/live-centre', ['matches' => [$pinned->id]])->assertOk();
+    $this->putJson('/api/v1/admin/live-centre', ['matches' => []])->assertOk()->assertJsonPath('data.selected', []);
 
-    expect(prioritySlugs('state=result&order=priority'))->toBe(['country', 'league']);
+    expect(prioritySlugs('state=live&order=priority'))->toBe(['country', 'league']);
 });
 
-it('rejects an unusable list of competitions', function (array $payload, string $field) {
+it('rejects an unusable list of matches', function (array $payload, string $field) {
     signInForLiveCentre();
-    priorityLeague(1, 'Big Bash League');
+    Fixture::factory()->create(['id' => 1]);
 
     $this->putJson('/api/v1/admin/live-centre', $payload)->assertUnprocessable()->assertJsonValidationErrors($field);
 })->with([
-    'no list' => [[], 'leagues'],
-    'a repeated competition' => [['leagues' => [1, 1]], 'leagues.0'],
-    'an unknown competition' => [['leagues' => [99]], 'leagues.0'],
+    'no list' => [[], 'matches'],
+    'a repeated match' => [['matches' => [1, 1]], 'matches.0'],
+    'an unknown match' => [['matches' => [99]], 'matches.0'],
 ]);
 
-it('needs the website settings permission to arrange competitions', function () {
+it('needs the website settings permission to arrange matches', function () {
     signInForLiveCentre(RoleEnum::USER);
 
     $this->getJson('/api/v1/admin/live-centre')->assertForbidden();
-    $this->putJson('/api/v1/admin/live-centre', ['leagues' => []])->assertForbidden();
+    $this->putJson('/api/v1/admin/live-centre', ['matches' => []])->assertForbidden();
 });
