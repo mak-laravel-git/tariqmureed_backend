@@ -34,6 +34,7 @@ class ArticleResource extends JsonResource
                 'slug' => $this->writer?->slug ?? 'tmn-sport-desk',
                 'name' => $this->writer?->name ?? 'TMN Sport Desk',
                 'hasProfile' => $this->writer?->status === 'Active',
+                'avatar' => $this->writer?->avatar ?: null,
             ],
             'publishedAt' => $this->published_at?->toIso8601String(),
             'readMinutes' => max(1, (int) ceil(str_word_count(strip_tags((string) $this->body)) / 220)),

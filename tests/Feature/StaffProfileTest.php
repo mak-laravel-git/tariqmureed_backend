@@ -163,8 +163,23 @@ it('shows anyone with the QR address the public details and nothing private', fu
 
     $this->getJson("/api/v1/staff-profiles/{$token}")
         ->assertOk()
-        ->assertExactJson(['data' => ['name' => 'Omar', 'employeeId' => 'TMN-0009', 'role' => 'User', 'image' => '/omar.jpg', 'bio' => 'Editor']]);
+        ->assertExactJson(['data' => ['name' => 'Omar', 'employeeId' => 'TMN-0009', 'email' => 'omar@example.com', 'phone' => '0170xxxxxxx', 'image' => '/omar.jpg', 'bio' => 'Editor']])
+        ->assertDontSee('01700000000');
 });
+
+it('shows only the start of a phone number on the public profile', function (?string $phone, ?string $shown) {
+    $member = profileStaff(attributes: ['phone' => $phone]);
+    $member->forceFill(['public_token' => str_repeat('a', 40)])->save();
+
+    $this->getJson('/api/v1/staff-profiles/'.str_repeat('a', 40))->assertOk()->assertJsonPath('data.phone', $shown);
+})->with([
+    'a local number' => ['01712345678', '0171xxxxxxx'],
+    'with a country code, spaces and a dash' => ['+880 1712-345678', '+880 171x-xxxxxx'],
+    'with brackets' => ['(017) 1234 5678', '(017) 1xxx xxxx'],
+    'nine digits' => ['171234567', '17xxxxxxx'],
+    'a short number' => ['12345', '12xxx'],
+    'none' => [null, null],
+]);
 
 it('has no public profile for an unknown address or a deleted account', function () {
     signInForStaffProfiles();
