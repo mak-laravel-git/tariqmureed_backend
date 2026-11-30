@@ -26,6 +26,8 @@ final class SiteSettings
         'adsenseClientId' => '',
         // The AdSense ad unit shown in every ad place that has no advertisement of its own.
         'adsenseDefaultSlot' => '',
+        // Sample advertisements stand in the empty ad places until a real one arrives.
+        'showSampleAds' => true,
         'consentMode' => 'builtin',
         // Social media links of the header and footer icons.
         'socialX' => '',
@@ -46,7 +48,7 @@ final class SiteSettings
 
     /** Settings the public website may read (identifiers and contact details are public anyway). */
     private const PUBLIC = [
-        'websiteName', 'contactEmail', 'contactAddress', 'gaMeasurementId', 'adsenseClientId', 'adsenseDefaultSlot', 'consentMode',
+        'websiteName', 'contactEmail', 'contactAddress', 'gaMeasurementId', 'adsenseClientId', 'adsenseDefaultSlot', 'showSampleAds', 'consentMode',
         'socialX', 'socialFacebook', 'socialInstagram', 'socialYoutube', 'socialTiktok', 'socialWhatsapp',
         'seoSiteUrl', 'seoTitleTemplate', 'seoDefaultImage', 'seoTwitterHandle', 'seoIndexing', 'seoGoogleVerification', 'seoBingVerification',
     ];

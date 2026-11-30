@@ -56,6 +56,7 @@ it('serves default public settings before anything is saved', function () {
             'gaMeasurementId' => '',
             'adsenseClientId' => '',
             'adsenseDefaultSlot' => '',
+            'showSampleAds' => true,
             'consentMode' => 'builtin',
             'socialX' => '',
             'socialFacebook' => '',

@@ -320,6 +320,18 @@ it('rejects an ad unit ID that is not a number', function () {
         ->assertJsonValidationErrors('adsenseDefaultSlot');
 });
 
+it('switches the sample ads off and on for the website', function () {
+    signInForGoogleAds();
+
+    $this->putJson('/api/v1/admin/settings', ['showSampleAds' => false])->assertOk();
+
+    $this->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.showSampleAds', false);
+
+    $this->putJson('/api/v1/admin/settings', ['showSampleAds' => true])->assertOk();
+
+    $this->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.showSampleAds', true);
+});
+
 it('is closed to guests and to accounts without the permission', function (string $method, string $uri) {
     $this->json($method, "/api/v1/admin/google-ads{$uri}")->assertUnauthorized();
 

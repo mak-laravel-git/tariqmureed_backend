@@ -30,6 +30,7 @@ class UpdateSettingsRequest extends FormRequest
             'gaMeasurementId' => ['sometimes', 'nullable', 'regex:/^G-[A-Z0-9]{4,20}$/'],
             'adsenseClientId' => ['sometimes', 'nullable', 'regex:/^ca-pub-\d{10,20}$/'],
             'adsenseDefaultSlot' => ['sometimes', 'nullable', 'regex:/^\d{6,20}$/'],
+            'showSampleAds' => ['sometimes', 'boolean'],
             'consentMode' => ['sometimes', 'required', Rule::in(['builtin', 'google'])],
             'socialX' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
             'socialFacebook' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
