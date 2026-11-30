@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdController;
+use App\Http\Controllers\Api\V1\AdEventController;
 use App\Http\Controllers\Api\V1\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Api\V1\Admin\AdvertisementController as AdminAdvertisementController;
 use App\Http\Controllers\Api\V1\Admin\ArticleController as AdminArticleController;
@@ -113,6 +114,13 @@ Route::get('writers/{slug}', [WriterController::class, 'show'])->name('writers.s
 Route::get('writers/{slug}/articles', [WriterController::class, 'articles'])->name('writers.articles');
 
 Route::get('ads', AdController::class)->name('ads');
+// Views and clicks arrive through the website's server, so they have their own limit and do not use up the
+// general one that the website's page requests share.
+Route::post('ads/{id}/events', AdEventController::class)
+    ->whereNumber('id')
+    ->withoutMiddleware('throttle:api')
+    ->middleware('throttle:ad-events')
+    ->name('ads.events');
 Route::get('ticker', TickerController::class)->name('ticker');
 
 Route::get('settings', SiteSettingsController::class)->name('settings.show');
@@ -148,6 +156,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
 
     Route::get('articles/tags', [AdminArticleController::class, 'tags'])->middleware('can:articles.index')->name('articles.tags');
     Route::get('advertisements/placements', [AdminAdvertisementController::class, 'placements'])->middleware('can:advertisements.index')->name('advertisements.placements');
+    Route::get('advertisements/report', [AdminAdvertisementController::class, 'report'])->middleware('can:advertisements.index')->name('advertisements.report');
 
     // Modules that share the common admin table and form: path => [controller, permission prefix].
     foreach ([

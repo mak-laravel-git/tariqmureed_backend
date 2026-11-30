@@ -67,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
      *
      *  - "api":  general limit per authenticated user or IP.
      *  - "auth": brute-force protection for login, keyed by email + IP.
+     *  - "ad-events": advertisement views and clicks, keyed by visitor and by sender.
      */
     protected function configureRateLimiting(): void
     {
@@ -75,6 +76,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth', fn (Request $request): Limit => Limit::perMinute(5)
             ->by(strtolower((string) $request->input('email')).'|'.$request->ip()));
+
+        // The website's server forwards these and names the visitor; the second limit caps any one sender.
+        RateLimiter::for('ad-events', fn (Request $request): array => [
+            Limit::perMinute(60)->by('ad-visitor|'.($request->header('X-Visitor-Ip') ?: $request->ip())),
+            Limit::perMinute(1200)->by('ad-sender|'.$request->ip()),
+        ]);
     }
 
     /**
