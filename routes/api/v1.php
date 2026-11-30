@@ -106,6 +106,7 @@ Route::get('articles/top-headlines', [ArticleController::class, 'topHeadlines'])
 Route::get('articles/most-read', [ArticleController::class, 'mostRead'])->name('articles.most-read');
 Route::get('articles', [ArticleController::class, 'index'])->name('articles.index');
 Route::get('articles/{slug}', [ArticleController::class, 'show'])->name('articles.show');
+Route::get('articles/{slug}/exists', [ArticleController::class, 'exists'])->name('articles.exists');
 Route::get('news', NewsController::class)->name('news');
 Route::get('rankings', RankingController::class)->name('rankings');
 Route::get('stats', [StatsController::class, 'stats'])->name('stats');

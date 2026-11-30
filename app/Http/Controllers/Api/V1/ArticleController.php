@@ -60,6 +60,15 @@ class ArticleController extends Controller
     }
 
     /**
+     * Whether the website has a story at this address. The website asks before it starts a story page, so that a
+     * missing one is answered with 404. Counts no view.
+     */
+    public function exists(string $slug): JsonResponse
+    {
+        return response()->json(['data' => ['exists' => $this->stories()->where('slug', $slug)->exists()]]);
+    }
+
+    /**
      * @return Builder<Article>
      */
     private function stories(): Builder
