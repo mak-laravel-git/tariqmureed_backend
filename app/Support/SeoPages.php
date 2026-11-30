@@ -19,16 +19,16 @@ final class SeoPages
     {
         return [
             '/' => ['label' => 'Home', 'title' => 'TMN Sport — Live cricket scores, news, stats and video', 'description' => 'Live cricket scores, breaking news, analysis, statistics and video from every major international and franchise competition.'],
-            '/news' => ['label' => 'News', 'title' => 'Latest News', 'description' => 'Breaking stories, sharp analysis and original reporting from across the world of cricket.'],
-            '/live-scores' => ['label' => 'Live Scores', 'title' => 'Live Scores', 'description' => 'Follow matches live with current scores, key moments and verified status updates.'],
-            '/schedule' => ['label' => 'Match Schedule', 'title' => 'Match Schedule', 'description' => 'Plan your week with upcoming fixtures, start times and venue information.'],
-            '/series' => ['label' => 'Series & Tournaments', 'title' => 'Series & Tournaments', 'description' => 'Explore current, upcoming and recently completed competitions.'],
-            '/teams' => ['label' => 'Teams', 'title' => 'Teams', 'description' => 'National sides, domestic clubs, squads, fixtures and results.'],
-            '/players' => ['label' => 'Players', 'title' => 'Players', 'description' => 'Profiles and career statistics for the players making headlines.'],
-            '/rankings' => ['label' => 'Rankings', 'title' => 'Cricket Rankings', 'description' => 'Official team rankings in Tests, ODIs and T20Is, with the leading batters and bowlers of every team.'],
-            '/stats' => ['label' => 'Stats', 'title' => 'Statistics', 'description' => 'Batting and bowling tables by format and scope, taken straight from the data feed.'],
-            '/records' => ['label' => 'Records', 'title' => 'Cricket Records', 'description' => 'Landmark performances across batting, bowling, teams and tournaments.'],
-            '/videos' => ['label' => 'Videos', 'title' => 'Videos', 'description' => 'Highlights, interviews, analysis and original TMN Sport features.'],
+            '/news' => ['label' => 'News', 'title' => 'Latest Cricket News and Analysis', 'description' => 'Latest cricket news from TMN Sport: breaking stories, match reports, sharp analysis and original reporting from across the world of cricket.'],
+            '/live-scores' => ['label' => 'Live Scores', 'title' => 'Live Cricket Scores and Scorecards', 'description' => 'Follow live cricket scores on TMN Sport with ball-by-ball updates, full scorecards and match status from international and domestic games.'],
+            '/schedule' => ['label' => 'Match Schedule', 'title' => 'Cricket Match Schedule and Fixtures', 'description' => 'Upcoming cricket fixtures with start times, venues and tournaments, so you can plan which international and domestic matches to follow.'],
+            '/series' => ['label' => 'Series & Tournaments', 'title' => 'Cricket Series and Tournaments', 'description' => 'Explore current, upcoming and recently completed cricket series and tournaments, with fixtures, results, points tables and statistics.'],
+            '/teams' => ['label' => 'Teams', 'title' => 'Cricket Teams, Squads and Fixtures', 'description' => 'Browse national cricket teams and domestic clubs on TMN Sport, with their squads, featured players, upcoming fixtures and match results.'],
+            '/players' => ['label' => 'Players', 'title' => 'Cricket Players: Profiles and Stats', 'description' => 'Search cricket player profiles on TMN Sport, with career batting and bowling statistics by format, team and role details and player news.'],
+            '/rankings' => ['label' => 'Rankings', 'title' => 'Cricket Team and Player Rankings', 'description' => 'Official cricket team rankings in Tests, ODIs and T20Is on TMN Sport, with the leading batters and bowlers of every national team.'],
+            '/stats' => ['label' => 'Stats', 'title' => 'Cricket Statistics and Leaderboards', 'description' => 'Cricket batting and bowling statistics on TMN Sport: leaderboards by player, team and tournament in Test, ODI, T20I and T20 cricket.'],
+            '/records' => ['label' => 'Records', 'title' => 'Cricket Records: Batting and Bowling', 'description' => 'Landmark cricket records on TMN Sport, covering batting, bowling, team and tournament performances in Test, ODI, T20I and T20 matches.'],
+            '/videos' => ['label' => 'Videos', 'title' => 'Cricket Videos and Highlights', 'description' => 'Cricket videos on TMN Sport: match highlights, interviews, analysis and original features from international and domestic competitions.'],
         ];
     }
 

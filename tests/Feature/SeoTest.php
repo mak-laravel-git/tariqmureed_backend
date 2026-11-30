@@ -31,7 +31,7 @@ it('serves the global SEO settings and the text of every page to the website', f
         ->and($data['settings']['seoIndexing'])->toBeTrue()
         ->and($data['settings']['seoTitleTemplate'])->toBe('%s | TMN Sport')
         ->and($data['pages'])->toHaveKeys(['/', '/news', '/live-scores', '/videos'])
-        ->and($data['pages']['/news']['title'])->toBe('Latest News')
+        ->and($data['pages']['/news']['title'])->toBe('Latest Cricket News and Analysis')
         ->and($data['pages']['/news']['noindex'])->toBeFalse();
 });
 
@@ -46,12 +46,12 @@ it('lets an admin write search text for each page and falls back to the built-in
     $pages = $this->getJson('/api/v1/seo')->json('data.pages');
     expect($pages['/news']['title'])->toBe('Cricket News Today')
         ->and($pages['/news']['image'])->toBe('https://cdn.example.com/news.jpg')
-        ->and($pages['/records']['title'])->toBe('Cricket Records')
+        ->and($pages['/records']['title'])->toBe('Cricket Records: Batting and Bowling')
         ->and($pages['/records']['noindex'])->toBeTrue();
 
     $this->putJson('/api/v1/admin/seo', ['pages' => [['path' => '/news', 'title' => '', 'description' => '']]])->assertOk();
 
-    expect($this->getJson('/api/v1/seo')->json('data.pages./news.title'))->toBe('Latest News')
+    expect($this->getJson('/api/v1/seo')->json('data.pages./news.title'))->toBe('Latest Cricket News and Analysis')
         ->and(SeoPage::query()->where('path', '/news')->count())->toBe(1);
 });
 
