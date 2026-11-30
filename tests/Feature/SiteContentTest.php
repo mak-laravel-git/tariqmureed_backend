@@ -198,7 +198,7 @@ it('lists the editable pages and which ones are customised', function () {
 
     $pages = collect($this->getJson('/api/v1/admin/pages')->assertOk()->json('data'))->keyBy('slug');
 
-    expect($pages->keys()->all())->toBe(['privacy-policy', 'cookie-preferences', 'terms-of-use'])
+    expect($pages->keys()->all())->toBe(['about-us', 'contact-us', 'privacy-policy', 'cookie-preferences', 'terms-of-use'])
         ->and($pages['cookie-preferences']['customised'])->toBeTrue()
         ->and($pages['privacy-policy']['customised'])->toBeFalse();
 });

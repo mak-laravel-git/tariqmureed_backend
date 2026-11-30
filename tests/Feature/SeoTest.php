@@ -6,6 +6,7 @@ use App\Models\Player;
 use App\Models\SeoPage;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\Writer;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Laravel\Sanctum\Sanctum;
@@ -130,6 +131,17 @@ it('leaves nearly empty team and player pages out of the sitemap', function () {
 
     expect($data['teams'])->toBe(['active-side'])
         ->and($data['players'])->toBe(['with-figures']);
+});
+
+it('lists only writers who have a published story', function () {
+    $writing = Writer::factory()->create(['slug' => 'writes-often', 'status' => 'Active']);
+    $draftsOnly = Writer::factory()->create(['slug' => 'drafts-only', 'status' => 'Active']);
+    Writer::factory()->create(['slug' => 'never-wrote', 'status' => 'Active']);
+
+    Article::factory()->create(['writer_id' => $writing->id, 'status' => Article::PUBLISHED, 'published_at' => now()->subHour()]);
+    Article::factory()->create(['writer_id' => $draftsOnly->id, 'status' => Article::DRAFT]);
+
+    expect($this->getJson('/api/v1/sitemap')->assertOk()->json('data.writers'))->toBe(['writes-often']);
 });
 
 it('keeps a story out of the sitemap and search results when marked do not index', function () {

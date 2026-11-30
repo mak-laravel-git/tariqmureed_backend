@@ -29,7 +29,8 @@ class SeoController extends Controller
 
     /**
      * The addresses for sitemap.xml: stories search engines may index, plus the profile, team, series and match pages.
-     * Teams without a current player and players without career figures are left out: their pages are nearly empty.
+     * Teams without a current player, players without career figures and writers without a published story are left
+     * out: their pages are nearly empty.
      */
     public function sitemap(): JsonResponse
     {
@@ -49,7 +50,7 @@ class SeoController extends Controller
                     'publishedAt' => $article->published_at?->toIso8601String(),
                 ])
                 ->values(),
-            'writers' => $slugs(Writer::query()),
+            'writers' => $slugs(Writer::query()->where('status', 'Active')->whereHas('articles', fn (Builder $stories) => $stories->visible())),
             'teams' => $slugs(Team::query()->withCurrentPlayers()),
             'players' => $slugs(Player::query()->whereNotNull('career')->whereJsonLength('career', '>', 0)),
             'series' => $slugs(League::query()),
