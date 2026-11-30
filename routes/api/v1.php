@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AdController;
 use App\Http\Controllers\Api\V1\AdEventController;
 use App\Http\Controllers\Api\V1\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Api\V1\Admin\AdvertisementController as AdminAdvertisementController;
+use App\Http\Controllers\Api\V1\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CompetitionController as AdminCompetitionController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\Api\V1\StaffProfileController;
 use App\Http\Controllers\Api\V1\StatsController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TickerController;
+use App\Http\Controllers\Api\V1\VisitController;
 use App\Http\Controllers\Api\V1\WriterController;
 use App\Http\Middleware\UseVisitorTimezone;
 use Illuminate\Support\Facades\Route;
@@ -121,6 +123,10 @@ Route::post('ads/{id}/events', AdEventController::class)
     ->withoutMiddleware('throttle:api')
     ->middleware('throttle:ad-events')
     ->name('ads.events');
+Route::post('visits', VisitController::class)
+    ->withoutMiddleware('throttle:api')
+    ->middleware('throttle:visits')
+    ->name('visits');
 Route::get('ticker', TickerController::class)->name('ticker');
 
 Route::get('settings', SiteSettingsController::class)->name('settings.show');
@@ -132,6 +138,7 @@ Route::get('staff-profiles/{token}', StaffProfileController::class)->middleware(
 // ── Admin dashboard API (the Next.js admin calls /api/v1/admin/...) ──────────
 Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(function () {
     Route::get('dashboard', AdminDashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
+    Route::get('analytics', AdminAnalyticsController::class)->middleware('can:dashboard.view')->name('analytics');
 
     // The signed-in administrator's own account: no permission needed.
     Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');

@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\League;
+use App\Models\TrafficPage;
+use App\Models\TrafficVisitor;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -8,6 +10,9 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Analytics rows older than TrafficVisitor::KEEP_DAYS are removed once a day.
+Schedule::command('model:prune', ['--model' => [TrafficVisitor::class, TrafficPage::class]])->daily();
 
 /*
 |--------------------------------------------------------------------------
