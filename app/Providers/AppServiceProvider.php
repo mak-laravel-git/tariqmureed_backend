@@ -65,14 +65,16 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Rate limiters used by the API routes.
      *
-     *  - "api":  general limit per authenticated user or IP.
+     *  - "api":  general limit per authenticated user or IP, higher for reads than for writes.
      *  - "auth": brute-force protection for login, keyed by email + IP.
      *  - "ad-events": advertisement views and clicks, keyed by visitor and by sender.
      */
     protected function configureRateLimiting(): void
     {
-        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(120)
-            ->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        // The website's own server reads from the API for every visitor and crawler, all from one address, so reads
+        // get far more room than writes. A refused read would show a visitor an empty or "not found" page.
+        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute($request->isMethodSafe() ? 3000 : 120)
+            ->by(($request->isMethodSafe() ? 'read|' : 'write|').($request->user()?->getAuthIdentifier() ?: $request->ip())));
 
         RateLimiter::for('auth', fn (Request $request): Limit => Limit::perMinute(5)
             ->by(strtolower((string) $request->input('email')).'|'.$request->ip()));
