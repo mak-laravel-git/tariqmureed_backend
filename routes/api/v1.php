@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Admin\ArticleController as AdminArticleControlle
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CompetitionController as AdminCompetitionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\V1\Admin\GoogleAdsController as AdminGoogleAdsController;
 use App\Http\Controllers\Api\V1\Admin\HomeTeamController as AdminHomeTeamController;
 use App\Http\Controllers\Api\V1\Admin\LiveCentreController as AdminLiveCentreController;
 use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
@@ -164,6 +165,15 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
     Route::get('articles/tags', [AdminArticleController::class, 'tags'])->middleware('can:articles.index')->name('articles.tags');
     Route::get('advertisements/placements', [AdminAdvertisementController::class, 'placements'])->middleware('can:advertisements.index')->name('advertisements.placements');
     Route::get('advertisements/report', [AdminAdvertisementController::class, 'report'])->middleware('can:advertisements.index')->name('advertisements.report');
+
+    Route::prefix('google-ads')->name('google-ads.')->controller(AdminGoogleAdsController::class)->group(function () {
+        Route::get('/', 'show')->middleware('can:advertisements.index')->name('show');
+        // The AdSense connection is a website setting: only those who may change settings can set it up.
+        Route::put('credentials', 'credentials')->middleware('can:settings.edit')->name('credentials');
+        Route::post('authorization', 'authorization')->middleware('can:settings.edit')->name('authorization');
+        Route::post('connect', 'connect')->middleware('can:settings.edit')->name('connect');
+        Route::delete('connection', 'disconnect')->middleware('can:settings.edit')->name('disconnect');
+    });
 
     // Modules that share the common admin table and form: path => [controller, permission prefix].
     foreach ([

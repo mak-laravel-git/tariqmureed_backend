@@ -24,6 +24,8 @@ final class SiteSettings
         'notifyEditors' => true,
         'gaMeasurementId' => '',
         'adsenseClientId' => '',
+        // The AdSense ad unit shown in every ad place that has no advertisement of its own.
+        'adsenseDefaultSlot' => '',
         'consentMode' => 'builtin',
         // Social media links of the header and footer icons.
         'socialX' => '',
@@ -44,7 +46,7 @@ final class SiteSettings
 
     /** Settings the public website may read (identifiers and contact details are public anyway). */
     private const PUBLIC = [
-        'websiteName', 'contactEmail', 'contactAddress', 'gaMeasurementId', 'adsenseClientId', 'consentMode',
+        'websiteName', 'contactEmail', 'contactAddress', 'gaMeasurementId', 'adsenseClientId', 'adsenseDefaultSlot', 'consentMode',
         'socialX', 'socialFacebook', 'socialInstagram', 'socialYoutube', 'socialTiktok', 'socialWhatsapp',
         'seoSiteUrl', 'seoTitleTemplate', 'seoDefaultImage', 'seoTwitterHandle', 'seoIndexing', 'seoGoogleVerification', 'seoBingVerification',
     ];
