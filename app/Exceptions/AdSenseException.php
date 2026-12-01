@@ -2,9 +2,7 @@
 
 namespace App\Exceptions;
 
-use Exception;
-
 /**
- * Google could not answer a question about the AdSense account. The message is written for the administrator.
+ * Google could not answer a question about the AdSense account.
  */
-class AdSenseException extends Exception {}
+class AdSenseException extends GoogleException {}

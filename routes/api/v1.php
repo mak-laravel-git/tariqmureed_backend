@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryControl
 use App\Http\Controllers\Api\V1\Admin\CompetitionController as AdminCompetitionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\GoogleAdsController as AdminGoogleAdsController;
+use App\Http\Controllers\Api\V1\Admin\GoogleAnalyticsController as AdminGoogleAnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\HomeTeamController as AdminHomeTeamController;
 use App\Http\Controllers\Api\V1\Admin\LiveCentreController as AdminLiveCentreController;
 use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
@@ -172,6 +173,15 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
     Route::prefix('google-ads')->name('google-ads.')->controller(AdminGoogleAdsController::class)->group(function () {
         Route::get('/', 'show')->middleware('can:advertisements.index')->name('show');
         // The AdSense connection is a website setting: only those who may change settings can set it up.
+        Route::put('credentials', 'credentials')->middleware('can:settings.edit')->name('credentials');
+        Route::post('authorization', 'authorization')->middleware('can:settings.edit')->name('authorization');
+        Route::post('connect', 'connect')->middleware('can:settings.edit')->name('connect');
+        Route::delete('connection', 'disconnect')->middleware('can:settings.edit')->name('disconnect');
+    });
+
+    Route::prefix('google-analytics')->name('google-analytics.')->controller(AdminGoogleAnalyticsController::class)->group(function () {
+        Route::get('/', 'show')->middleware('can:dashboard.view')->name('show');
+        // The Analytics connection is a website setting too.
         Route::put('credentials', 'credentials')->middleware('can:settings.edit')->name('credentials');
         Route::post('authorization', 'authorization')->middleware('can:settings.edit')->name('authorization');
         Route::post('connect', 'connect')->middleware('can:settings.edit')->name('connect');

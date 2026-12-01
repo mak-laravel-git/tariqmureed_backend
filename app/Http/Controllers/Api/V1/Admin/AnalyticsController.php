@@ -3,15 +3,13 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Article;
 use App\Models\TrafficPage;
 use App\Models\TrafficVisitor;
 use App\Support\EditorialTime;
-use App\Support\SeoPages;
+use App\Support\PageTitles;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AnalyticsController extends Controller
@@ -90,16 +88,11 @@ class AnalyticsController extends Controller
             ->toBase()
             ->get();
 
-        $slugs = $rows->filter(fn (object $row): bool => Str::startsWith($row->path, '/news/'))
-            ->map(fn (object $row): string => Str::after($row->path, '/news/'));
-        $stories = Article::query()->whereIn('slug', $slugs)->pluck('title', 'slug');
-        $mainPages = SeoPages::catalog();
+        $titles = PageTitles::for($rows->pluck('path')->all());
 
         return $rows->map(fn (object $row): array => [
             'path' => $row->path,
-            'title' => Str::startsWith($row->path, '/news/')
-                ? $stories->get(Str::after($row->path, '/news/'))
-                : ($mainPages[$row->path]['label'] ?? null),
+            'title' => $titles[$row->path] ?? null,
             'views' => (int) $row->total,
         ])->all();
     }
