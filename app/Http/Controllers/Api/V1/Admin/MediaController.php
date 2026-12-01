@@ -14,36 +14,62 @@ use Illuminate\Validation\ValidationException;
 
 class MediaController extends Controller
 {
+    /** Largest uploads, in kilobytes. The server's own limits (see the Dockerfile) must allow the video size. */
+    private const MAX_IMAGE_KB = 10240;
+
+    private const MAX_VIDEO_KB = 102400;
+
     /**
-     * The newest images first. Cropped copies are left out.
+     * The newest first: the images, or with type=video the videos. Cropped copies are left out.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $kind = $request->query('type') === 'video' ? 'video' : 'image';
+
         return response()->json([
-            'data' => MediaAsset::query()->originals()->latest('id')->limit(200)->get()->map(fn (MediaAsset $asset): array => $this->record($asset))->values(),
+            'data' => MediaAsset::query()
+                ->originals()
+                ->where('mime', 'like', "{$kind}/%")
+                ->latest('id')
+                ->limit(200)
+                ->get()
+                ->map(fn (MediaAsset $asset): array => $this->record($asset))
+                ->values(),
         ]);
     }
 
     /**
-     * Add one image: an uploaded file (SVG is not accepted because it can carry scripts), or a link to an image
-     * that is already online.
+     * Add one picture or video: an uploaded file (SVG is not accepted because it can carry scripts; videos are MP4
+     * or WebM), or a link to an image that is already online.
      */
     public function store(Request $request): JsonResponse
     {
+        // By the name too, so a broken file called "clip.mp4" is answered with the rules for videos.
+        $upload = $request->file('file');
+        $isVideo = str_starts_with((string) $upload?->getMimeType(), 'video/')
+            || in_array(strtolower((string) $upload?->getClientOriginalExtension()), ['mp4', 'webm'], true);
+
         $request->validate([
-            'file' => ['nullable', 'required_without:url', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'file' => [
+                'nullable', 'required_without:url', 'file',
+                $isVideo ? 'mimes:mp4,webm' : 'mimes:jpg,jpeg,png,webp,gif',
+                'max:'.($isVideo ? self::MAX_VIDEO_KB : self::MAX_IMAGE_KB),
+            ],
             'url' => ['nullable', 'required_without:file', 'url:http,https', 'max:500'],
             'title' => ['nullable', 'string', 'max:150'],
             'alt' => ['nullable', 'string', 'max:250'],
+        ], [
+            'file.mimes' => $isVideo ? 'Videos must be MP4 or WebM files.' : 'Images must be JPG, PNG, WebP or GIF files.',
+            'file.max' => $isVideo ? 'Videos must be 100 MB or smaller.' : 'Images must be 10 MB or smaller.',
         ]);
 
         $file = $request->file('file');
         $name = $file ? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) : pathinfo((string) parse_url($request->string('url')->toString(), PHP_URL_PATH), PATHINFO_FILENAME);
 
         $asset = MediaAsset::query()->create([
-            'title' => $request->filled('title') ? trim($request->string('title')->toString()) : Str::limit($name ?: 'Image', 140, ''),
+            'title' => $request->filled('title') ? trim($request->string('title')->toString()) : Str::limit($name ?: ($isVideo ? 'Video' : 'Image'), 140, ''),
             'alt_text' => $request->filled('alt') ? trim($request->string('alt')->toString()) : null,
-            'path' => $file ? $file->store('media', 'public') : 'external',
+            'path' => $file ? $file->store($isVideo ? 'media/videos' : 'media', 'public') : 'external',
             'external_url' => $file ? null : $request->string('url')->toString(),
             'mime' => $file ? (string) $file->getMimeType() : 'image/external',
             'size' => $file ? $file->getSize() : 0,
@@ -148,12 +174,13 @@ class MediaController extends Controller
     }
 
     /**
-     * @return array{id: string, title: string, meta: string, url: string}
+     * @return array{id: string, type: string, title: string, meta: string, url: string}
      */
     private function record(MediaAsset $asset): array
     {
         return [
             'id' => (string) $asset->id,
+            'type' => str_starts_with((string) $asset->mime, 'video/') ? 'video' : 'image',
             'title' => $asset->title,
             'meta' => $asset->external_url
                 ? 'LINK · '.parse_url($asset->external_url, PHP_URL_HOST)

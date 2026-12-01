@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\Article;
+use App\Support\ArticleBody;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -26,7 +27,7 @@ class ArticleResource extends JsonResource
             'id' => $this->id,
             'slug' => $this->slug,
             'title' => $this->title,
-            'excerpt' => $this->summary ?: Str::limit(trim(strip_tags((string) $this->body)), 180),
+            'excerpt' => $this->summary ?: Str::limit(ArticleBody::text((string) $this->body), 180),
             'image' => $this->image ?: self::PLACEHOLDER_IMAGE,
             'imageAlt' => $this->title,
             'category' => $this->category?->name ?? 'News',
@@ -37,7 +38,7 @@ class ArticleResource extends JsonResource
                 'avatar' => $this->writer?->avatar ?: null,
             ],
             'publishedAt' => $this->published_at?->toIso8601String(),
-            'readMinutes' => max(1, (int) ceil(str_word_count(strip_tags((string) $this->body)) / 220)),
+            'readMinutes' => max(1, (int) ceil(str_word_count(ArticleBody::text((string) $this->body)) / 220)),
             'caption' => $this->image_caption ?: null,
             'credit' => $this->image_credit ?: null,
         ];
