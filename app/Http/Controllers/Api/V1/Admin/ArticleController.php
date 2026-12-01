@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Writer;
+use App\Support\ArticleBody;
 use App\Support\EditorialTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +17,18 @@ use Illuminate\Validation\Rule;
  */
 class ArticleController extends ResourceController
 {
+    /**
+     * The story text as the website will draw it, for the editor's preview. Nothing is saved.
+     */
+    public function preview(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->canAny(['articles.create', 'articles.edit']), 403);
+
+        $data = $request->validate(['body' => ['present', 'nullable', 'string', 'max:100000']]);
+
+        return response()->json(['data' => ArticleBody::blocks((string) $data['body'])]);
+    }
+
     protected function model(): string
     {
         return Article::class;
