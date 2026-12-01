@@ -5,7 +5,7 @@ namespace App\Http\Requests\Api\V1\Admin;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class ConnectAdSenseRequest extends FormRequest
+class ConnectGoogleAccountRequest extends FormRequest
 {
     public function authorize(): bool
     {
