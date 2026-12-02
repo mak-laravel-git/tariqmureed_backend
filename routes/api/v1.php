@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Admin\GoogleAnalyticsController as AdminGoogleAn
 use App\Http\Controllers\Api\V1\Admin\HomeTeamController as AdminHomeTeamController;
 use App\Http\Controllers\Api\V1\Admin\LiveCentreController as AdminLiveCentreController;
 use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
+use App\Http\Controllers\Api\V1\Admin\NewsletterSubscriberController as AdminNewsletterSubscriberController;
 use App\Http\Controllers\Api\V1\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Api\V1\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Api\V1\Admin\RoleController as AdminRoleController;
@@ -214,6 +215,10 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
 
     Route::get('activity-logs', [AdminActivityLogController::class, 'index'])->middleware('can:activity.index')->name('activity-logs.index');
     Route::get('activity-logs/{id}', [AdminActivityLogController::class, 'show'])->middleware('can:activity.index')->name('activity-logs.show');
+
+    // The daily briefing's addresses are personal data, so they need the same permission as the website settings.
+    Route::get('newsletter-subscribers', [AdminNewsletterSubscriberController::class, 'index'])->middleware('can:settings.view')->name('newsletter-subscribers.index');
+    Route::get('newsletter-subscribers/{id}', [AdminNewsletterSubscriberController::class, 'show'])->middleware('can:settings.view')->name('newsletter-subscribers.show');
 
     Route::get('competitions', [AdminCompetitionController::class, 'index'])->middleware('can:integrations.view')->name('competitions.index');
     Route::get('competitions/arrangement', [AdminCompetitionController::class, 'arrangement'])->middleware('can:settings.view')->name('competitions.arrangement');
