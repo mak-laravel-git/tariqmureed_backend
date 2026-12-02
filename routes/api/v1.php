@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\CompetitionController;
 use App\Http\Controllers\Api\V1\MatchController;
 use App\Http\Controllers\Api\V1\MatchdayController;
 use App\Http\Controllers\Api\V1\NewsController;
+use App\Http\Controllers\Api\V1\NewsletterController;
 use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\PlayerController;
 use App\Http\Controllers\Api\V1\RankingController;
@@ -131,6 +132,7 @@ Route::post('visits', VisitController::class)
     ->middleware('throttle:visits')
     ->name('visits');
 Route::get('ticker', TickerController::class)->name('ticker');
+Route::post('newsletter/subscribers', NewsletterController::class)->name('newsletter.subscribe');
 
 Route::get('settings', SiteSettingsController::class)->name('settings.show');
 Route::get('seo', [SeoController::class, 'show'])->name('seo.show');

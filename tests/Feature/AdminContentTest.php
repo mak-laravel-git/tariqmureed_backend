@@ -332,3 +332,23 @@ it('records dashboard actions in the activity log', function () {
         ->assertJsonPath('data.0.owner', $admin->name)
         ->assertJsonPath('data.0.subtitle', 'updated settings');
 });
+
+it('leads the home page with a featured story and lists the newest others beside it', function () {
+    $category = Category::factory()->create();
+    $writer = Writer::factory()->create();
+    $story = fn (string $slug, string $published, bool $featured = false) => Article::factory()->for($category)->for($writer)->create([
+        'slug' => $slug,
+        'is_featured' => $featured,
+        'status' => Article::PUBLISHED,
+        'published_at' => $published,
+    ]);
+
+    $story('old-featured', '2026-11-01 09:00:00', true);
+    $story('oldest', '2026-11-02 09:00:00');
+    $story('newer', '2026-11-20 09:00:00');
+    $story('newest', '2026-11-30 09:00:00');
+
+    $response = $this->getJson('/api/v1/articles/featured')->assertOk()->assertJsonPath('data.lead.slug', 'old-featured');
+
+    expect(collect($response->json('data.side'))->pluck('slug')->all())->toBe(['newest', 'newer', 'oldest']);
+});

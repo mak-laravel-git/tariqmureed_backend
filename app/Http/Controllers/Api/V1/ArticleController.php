@@ -18,14 +18,17 @@ class ArticleController extends Controller
      */
     public function featured(Request $request): JsonResponse
     {
-        // Stories marked "Featured Article" in the dashboard lead, newest first; the rest follow by date.
-        $stories = $this->stories()->orderByDesc('is_featured')->latest('published_at')->limit(5)->get();
+        // The newest story marked "Featured Article" in the dashboard leads. The list beside it is the newest
+        // stories, so it is never older than the rest of the site.
+        $lead = $this->stories()->orderByDesc('is_featured')->latest('published_at')->first();
 
-        abort_if($stories->isEmpty(), 404);
+        abort_if($lead === null, 404);
+
+        $side = $this->newest()->whereKeyNot($lead->id)->limit(4)->get();
 
         return response()->json(['data' => [
-            'lead' => (new ArticleResource($stories->first()))->resolve($request),
-            'side' => ArticleResource::collection($stories->slice(1)->values())->resolve($request),
+            'lead' => (new ArticleResource($lead))->resolve($request),
+            'side' => ArticleResource::collection($side)->resolve($request),
         ]]);
     }
 
