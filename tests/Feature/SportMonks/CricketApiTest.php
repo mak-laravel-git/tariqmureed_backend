@@ -308,9 +308,32 @@ it('builds the teams list, directory, profile and fixtures', function () {
     $fixtures = $this->getJson('/api/v1/teams/india/fixtures')->assertOk()->json('data');
     expect($fixtures['team']['homeGround'])->toBe('Wankhede Stadium')
         ->and($fixtures['team']['name'])->toBe('India')
+        ->and($fixtures['team']['captain'])->toBeNull()
+        ->and($fixtures['team']['coach'])->toBeNull()
+        ->and($fixtures['team']['record'])->toBeNull()
         ->and($fixtures['matches'])->toHaveCount(1);
 
     $this->getJson('/api/v1/teams/unknown')->assertNotFound();
+});
+
+it('shows the captain, home ground and record of a team on its profile card', function () {
+    cricketFixture(['id' => 1, 'slug' => 'old', 'status' => 'Finished', 'starting_at' => now()->subDays(5), 'winner_team_id' => 41, 'lineup' => [
+        ['id' => 21, 'fullname' => 'Pat Cummins', 'lineup' => ['team_id' => 41, 'captain' => true]],
+        ['id' => 11, 'fullname' => 'Rohit Sharma', 'lineup' => ['team_id' => 40, 'captain' => true]],
+    ]]);
+    cricketFixture(['id' => 2, 'slug' => 'new', 'status' => 'Finished', 'starting_at' => now()->subDay(), 'winner_team_id' => 41, 'lineup' => [
+        ['id' => 12, 'fullname' => 'Virat Kohli', 'lineup' => ['team_id' => 40, 'captain' => true]],
+        ['id' => 13, 'fullname' => 'Jasprit Bumrah', 'lineup' => ['team_id' => 40, 'captain' => false]],
+    ]]);
+
+    $australia = $this->getJson('/api/v1/teams/australia/fixtures')->assertOk()->json('data.team');
+    expect($australia['captain'])->toBe('Pat Cummins')
+        ->and($australia['homeGround'])->toBe('Wankhede Stadium')
+        ->and($australia['record'])->toBe('2 played · 2 won');
+
+    $india = $this->getJson('/api/v1/teams/india/fixtures')->assertOk()->json('data.team');
+    expect($india['captain'])->toBe('Virat Kohli')
+        ->and($india['record'])->toBe('2 played · 0 won');
 });
 
 it('shows a player and fetches the career once from SportMonks', function () {

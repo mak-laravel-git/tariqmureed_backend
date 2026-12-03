@@ -96,14 +96,6 @@ class TeamController extends Controller
     {
         $team = Team::query()->where('slug', $slug)->firstOrFail();
 
-        $homeGroundId = Fixture::query()
-            ->where('local_team_id', $team->id)
-            ->whereNotNull('venue_id')
-            ->selectRaw('venue_id, count(*) as total')
-            ->groupBy('venue_id')
-            ->orderByDesc('total')
-            ->value('venue_id');
-
         // The match being played or coming next leads; the newest results fill the rest of the list.
         $current = $this->currentAndComing($team)->limit(self::HOME_MATCHES)->get();
         $matches = $current->concat(
@@ -114,13 +106,68 @@ class TeamController extends Controller
             'team' => [
                 ...(new TeamSummaryResource($team))->resolve(),
                 'membership' => $team->national_team ? 'National side' : 'Club side',
-                'captain' => '—',
-                'coach' => '—',
-                'homeGround' => $homeGroundId ? (Venue::query()->find($homeGroundId)?->name ?? '—') : '—',
-                'titles' => '—',
+                'captain' => $this->captainOf($team),
+                // The data feed has no coaches or trophy lists, so these are left out rather than shown as blanks.
+                'coach' => null,
+                'homeGround' => $this->homeGroundOf($team),
+                'titles' => null,
+                'record' => $this->recordLine($team),
             ],
             'matches' => MatchResource::collection($matches),
         ]]);
+    }
+
+    /**
+     * The captain named in the team's most recent line-up on record, or null when no line-up has been published.
+     */
+    private function captainOf(Team $team): ?string
+    {
+        $fixtures = Fixture::query()
+            ->whereNotNull('lineup')
+            ->where(fn (Builder $query) => $query->where('local_team_id', $team->id)->orWhere('visitor_team_id', $team->id))
+            ->orderByDesc('starting_at')
+            ->limit(10)
+            ->get(['id', 'starting_at', 'lineup']);
+
+        foreach ($fixtures as $fixture) {
+            $captain = collect($fixture->lineup)->first(fn (array $player): bool => (int) data_get($player, 'lineup.team_id', 0) === $team->id
+                && (bool) data_get($player, 'lineup.captain', false));
+
+            if ($captain !== null && is_string($captain['fullname'] ?? null) && $captain['fullname'] !== '') {
+                return $captain['fullname'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The ground the team plays most often at: its home matches first, any match when it has none at home
+     * (national sides often only appear as the visitor in the feed).
+     */
+    private function homeGroundOf(Team $team): ?string
+    {
+        $mostUsed = fn (Builder $query): ?int => $query
+            ->whereNotNull('venue_id')
+            ->selectRaw('venue_id, count(*) as total')
+            ->groupBy('venue_id')
+            ->orderByDesc('total')
+            ->value('venue_id');
+
+        $venueId = $mostUsed(Fixture::query()->where('local_team_id', $team->id))
+            ?? $mostUsed(Fixture::query()->where('visitor_team_id', $team->id));
+
+        return $venueId ? Venue::query()->find($venueId)?->name : null;
+    }
+
+    /**
+     * "30 played · 18 won", counted from the team's finished matches; null until it has one.
+     */
+    private function recordLine(Team $team): ?string
+    {
+        $record = collect($this->record($team))->pluck('value', 'label');
+
+        return $record->has('Matches played') ? $record['Matches played'].' played · '.($record['Won'] ?? '0').' won' : null;
     }
 
     /**
