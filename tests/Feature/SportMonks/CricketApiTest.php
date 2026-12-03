@@ -326,13 +326,16 @@ it('shows the captain, home ground and record of a team on its profile card', fu
         ['id' => 13, 'fullname' => 'Jasprit Bumrah', 'lineup' => ['team_id' => 40, 'captain' => false]],
     ]]);
 
+    Team::query()->whereKey(40)->update(['home_ground' => 'Wankhede Stadium, Mumbai']);
+
     $australia = $this->getJson('/api/v1/teams/australia/fixtures')->assertOk()->json('data.team');
     expect($australia['captain'])->toBe('Pat Cummins')
-        ->and($australia['homeGround'])->toBe('Wankhede Stadium')
+        ->and($australia['homeGround'])->toBeNull()
         ->and($australia['record'])->toBe('2 played · 2 won');
 
     $india = $this->getJson('/api/v1/teams/india/fixtures')->assertOk()->json('data.team');
     expect($india['captain'])->toBe('Virat Kohli')
+        ->and($india['homeGround'])->toBe('Wankhede Stadium, Mumbai')
         ->and($india['record'])->toBe('2 played · 0 won');
 });
 

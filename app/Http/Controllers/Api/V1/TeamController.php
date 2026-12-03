@@ -109,7 +109,7 @@ class TeamController extends Controller
                 'captain' => $this->captainOf($team),
                 // The data feed has no coaches or trophy lists, so these are left out rather than shown as blanks.
                 'coach' => null,
-                'homeGround' => $this->homeGroundOf($team),
+                'homeGround' => $team->home_ground ?: $this->homeGroundOf($team),
                 'titles' => null,
                 'record' => $this->recordLine($team),
             ],
@@ -142,20 +142,19 @@ class TeamController extends Controller
     }
 
     /**
-     * The ground the team plays most often at: its home matches first, any match when it has none at home
-     * (national sides often only appear as the visitor in the feed).
+     * The ground of the team's home matches that it uses most, for a team with no home ground stored; null when the
+     * feed lists none. A ground where the
+     * team only ever played away is not its home ground.
      */
     private function homeGroundOf(Team $team): ?string
     {
-        $mostUsed = fn (Builder $query): ?int => $query
+        $venueId = Fixture::query()
+            ->where('local_team_id', $team->id)
             ->whereNotNull('venue_id')
             ->selectRaw('venue_id, count(*) as total')
             ->groupBy('venue_id')
             ->orderByDesc('total')
             ->value('venue_id');
-
-        $venueId = $mostUsed(Fixture::query()->where('local_team_id', $team->id))
-            ?? $mostUsed(Fixture::query()->where('visitor_team_id', $team->id));
 
         return $venueId ? Venue::query()->find($venueId)?->name : null;
     }
