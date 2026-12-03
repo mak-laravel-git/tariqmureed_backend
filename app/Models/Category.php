@@ -15,6 +15,13 @@ class Category extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return [
+            'show_in_footer' => 'boolean',
+        ];
+    }
+
     /**
      * @return HasMany<Article, $this>
      */

@@ -35,6 +35,7 @@ class CategoryController extends ResourceController
             'status' => ['required', 'string', 'max:20'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'image' => ['nullable', 'string', 'max:2000'],
+            'showInFooter' => ['nullable', 'boolean'],
         ];
     }
 
@@ -46,6 +47,7 @@ class CategoryController extends ResourceController
             'status' => $data['status'],
             'notes' => $data['notes'] ?? null,
             'image' => $data['image'] ?? null,
+            'show_in_footer' => (bool) ($data['showInFooter'] ?? false),
         ]);
 
         if (! $model->exists) {
@@ -66,6 +68,7 @@ class CategoryController extends ResourceController
             'updatedAt' => $model->updated_at->diffForHumans(),
             'notes' => $model->notes,
             'image' => $model->image,
+            'showInFooter' => $model->show_in_footer,
             'thumbnail' => $model->image ?: $model->articles()->whereNotNull('image')->where('image', '!=', '')->latest('publish_at')->value('image'),
         ];
     }

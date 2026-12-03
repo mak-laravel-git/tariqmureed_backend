@@ -247,6 +247,27 @@ it('manages categories, authors and advertisements', function () {
     $this->deleteJson("/api/v1/admin/categories/{$category}")->assertNoContent();
 });
 
+it('lists in the footer only the active categories an administrator chose', function () {
+    signInForContent();
+
+    $this->getJson('/api/v1/categories/footer')->assertOk()->assertExactJson(['data' => []]);
+
+    $analysis = $this->postJson('/api/v1/admin/categories', ['title' => 'Analysis', 'status' => 'Active', 'showInFooter' => true])
+        ->assertCreated()->assertJsonPath('data.showInFooter', true)->json('data.id');
+    $this->postJson('/api/v1/admin/categories', ['title' => 'Opinion', 'status' => 'Active'])
+        ->assertCreated()->assertJsonPath('data.showInFooter', false);
+    $this->postJson('/api/v1/admin/categories', ['title' => 'Old news', 'status' => 'Archived', 'showInFooter' => true])->assertCreated();
+    $this->postJson('/api/v1/admin/categories', ['title' => 'Interviews', 'status' => 'Active', 'showInFooter' => '1'])->assertCreated();
+
+    expect($this->getJson('/api/v1/categories/footer')->assertOk()->json('data'))
+        ->toBe([['slug' => 'analysis', 'name' => 'Analysis'], ['slug' => 'interviews', 'name' => 'Interviews']]);
+
+    $this->putJson("/api/v1/admin/categories/{$analysis}", ['title' => 'Analysis', 'status' => 'Active', 'showInFooter' => false])
+        ->assertOk()->assertJsonPath('data.showInFooter', false);
+
+    expect($this->getJson('/api/v1/categories/footer')->json('data.*.slug'))->toBe(['interviews']);
+});
+
 it('shows a thumbnail beside categories, authors and articles', function () {
     signInForContent();
 

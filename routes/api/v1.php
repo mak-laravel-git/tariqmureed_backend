@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Admin\StaffController as AdminStaffController;
 use App\Http\Controllers\Api\V1\Admin\WriterController as AdminWriterController;
 use App\Http\Controllers\Api\V1\ArticleController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CompetitionController;
 use App\Http\Controllers\Api\V1\MatchController;
 use App\Http\Controllers\Api\V1\MatchdayController;
@@ -111,6 +112,7 @@ Route::get('articles', [ArticleController::class, 'index'])->name('articles.inde
 Route::get('articles/{slug}', [ArticleController::class, 'show'])->name('articles.show');
 Route::get('articles/{slug}/exists', [ArticleController::class, 'exists'])->name('articles.exists');
 Route::get('news', NewsController::class)->name('news');
+Route::get('categories/footer', [CategoryController::class, 'footer'])->name('categories.footer');
 Route::get('rankings', RankingController::class)->name('rankings');
 Route::get('stats', [StatsController::class, 'stats'])->name('stats');
 Route::get('stats/highlights', [StatsController::class, 'highlights'])->name('stats.highlights');
