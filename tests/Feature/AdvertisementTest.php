@@ -82,18 +82,34 @@ it('creates an image ad and an AdSense ad, and reads them back', function () {
     $this->getJson('/api/v1/admin/advertisements/'.$image['id'])->assertOk()->assertJsonPath('data.linkUrl', 'https://acme.example/sale');
 });
 
-it('reads ad dates in the site timezone', function () {
+it('reads naive ad dates in the site timezone for older clients', function () {
     config(['sportmonks.display_timezone' => 'Asia/Dhaka']);
     $this->travelTo(now()->setTime(5, 40));
     signInForAds();
 
     $id = $this->postJson('/api/v1/admin/advertisements', adPayload(['startsAt' => now()->setTime(11, 0)->format('Y-m-d\TH:i'), 'endsAt' => now()->setTime(18, 0)->format('Y-m-d\TH:i')]))
         ->assertCreated()
-        ->assertJsonPath('data.startsAt', now()->setTime(11, 0)->format('Y-m-d\TH:i'))
         ->json('data.id');
 
     // 11:00 in Dhaka is 05:00 UTC, so the ad is already running at 05:40 UTC.
     expect(Advertisement::query()->running()->whereKey($id)->exists())->toBeTrue();
+});
+
+it('accepts absolute ISO ad dates from any editor timezone', function () {
+    config(['sportmonks.display_timezone' => 'Asia/Dhaka', 'app.timezone' => 'UTC']);
+    $this->travelTo(now()->setTime(16, 20));
+    signInForAds();
+
+    $startsAt = now()->subMinutes(10)->toIso8601String();
+    $endsAt = now()->addHours(2)->toIso8601String();
+
+    $response = $this->postJson('/api/v1/admin/advertisements', adPayload(['startsAt' => $startsAt, 'endsAt' => $endsAt]))
+        ->assertCreated();
+
+    $id = $response->json('data.id');
+
+    expect(Advertisement::query()->running()->whereKey($id)->exists())->toBeTrue()
+        ->and(\Illuminate\Support\Facades\Date::parse($response->json('data.startsAt'))->equalTo(now()->subMinutes(10)))->toBeTrue();
 });
 
 it('rejects an ad that is incomplete or points somewhere unknown', function () {

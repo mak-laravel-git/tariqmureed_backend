@@ -6,8 +6,11 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Dates that editors type in the dashboard (publish dates, ad start and end dates) are in the site's own timezone,
- * the same one match times are shown in, while the database stores the application timezone.
+ * Admin publish / ad run dates.
+ *
+ * New clients send absolute ISO-8601 (UTC or with an offset) from the editor's browser local clock.
+ * Legacy naive strings ("2026-11-23T11:30") are still read as the site editorial timezone (Asia/Dhaka).
+ * Storage is always the application timezone (UTC). Analytics "today" still uses {@see timezone()}.
  */
 final class EditorialTime
 {
@@ -17,20 +20,30 @@ final class EditorialTime
     }
 
     /**
-     * A typed date ("2026-11-23T11:30") converted for storage, or null when nothing was typed.
+     * A typed date converted for storage, or null when nothing was typed.
      */
     public static function toStored(?string $typed): ?CarbonInterface
     {
-        return filled($typed)
-            ? Date::parse($typed, self::timezone())->setTimezone((string) config('app.timezone'))
-            : null;
+        if (! filled($typed)) {
+            return null;
+        }
+
+        $appTimezone = (string) config('app.timezone');
+
+        // Absolute ISO from the admin UI (Z or ±HH:MM) — do not re-interpret as Dhaka.
+        if (preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/i', $typed) === 1) {
+            return Date::parse($typed)->setTimezone($appTimezone);
+        }
+
+        // Naive wall clock: older clients and tests — site editorial timezone.
+        return Date::parse($typed, self::timezone())->setTimezone($appTimezone);
     }
 
     /**
-     * A stored date in the form the dashboard's date-time inputs expect.
+     * A stored date as UTC ISO-8601 for the dashboard's local date-time inputs.
      */
     public static function toInput(?CarbonInterface $stored): ?string
     {
-        return $stored?->setTimezone(self::timezone())->format('Y-m-d\TH:i');
+        return $stored?->clone()->utc()->toIso8601String();
     }
 }
