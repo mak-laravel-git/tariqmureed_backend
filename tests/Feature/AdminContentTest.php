@@ -196,7 +196,7 @@ it('searches, filters and edits articles from the admin table', function () {
     $this->assertModelMissing($draft);
 });
 
-it('reads the publish date in the site timezone, so a story dated now goes live now', function () {
+it('still reads naive publish dates as the site timezone for older clients', function () {
     config(['sportmonks.display_timezone' => 'Asia/Dhaka', 'app.timezone' => 'UTC']);
     $this->travelTo(now()->setTime(5, 40));
     signInForContent();
@@ -204,10 +204,82 @@ it('reads the publish date in the site timezone, so a story dated now goes live 
     // 11:30 in Dhaka is 05:30 UTC, ten minutes ago.
     $id = $this->postJson('/api/v1/admin/articles', ['title' => 'Typed in Dhaka time', 'status' => 'Published', 'publishAt' => now()->setTime(11, 30)->format('Y-m-d\TH:i')])
         ->assertCreated()
-        ->assertJsonPath('data.publishAt', now()->setTime(11, 30)->format('Y-m-d\TH:i'))
         ->json('data.id');
 
     expect(Article::query()->visible()->whereKey($id)->exists())->toBeTrue();
+});
+
+it('stores absolute ISO publish times from any editor timezone without shifting to Dhaka', function () {
+    config(['sportmonks.display_timezone' => 'Asia/Dhaka', 'app.timezone' => 'UTC']);
+    // 16:20 UTC — a USA Eastern (-05:00) editor who picks "11:10" local sends this ISO.
+    $this->travelTo(now()->setTime(16, 20));
+    signInForContent();
+
+    $publishAt = now()->subMinutes(10)->setTimezone('America/New_York')->toIso8601String();
+
+    $response = $this->postJson('/api/v1/admin/articles', [
+        'title' => 'Posted from the US',
+        'status' => 'Published',
+        'publishAt' => $publishAt,
+        'body' => 'Fresh from New York.',
+    ])->assertCreated();
+
+    $id = $response->json('data.id');
+    $article = Article::query()->findOrFail($id);
+
+    expect($article->published_at?->equalTo(now()->subMinutes(10)))->toBeTrue()
+        ->and(Article::query()->visible()->whereKey($id)->exists())->toBeTrue();
+
+    $adminPublishAt = $response->json('data.publishAt');
+    expect($adminPublishAt)->not->toBeNull()
+        ->and(abs(now()->subMinutes(10)->diffInSeconds(\Illuminate\Support\Facades\Date::parse($adminPublishAt))))->toBeLessThan(2);
+
+    $publicPublishedAt = $this->getJson('/api/v1/articles/'.$article->slug)->assertOk()->json('data.publishedAt');
+    expect(abs(now()->subMinutes(10)->diffInSeconds(\Illuminate\Support\Facades\Date::parse($publicPublishedAt))))->toBeLessThan(2);
+});
+
+it('publishes immediately when publication date is left empty, with UTC ISO close to now', function () {
+    config(['sportmonks.display_timezone' => 'Asia/Dhaka', 'app.timezone' => 'UTC']);
+    $this->travelTo(now()->setTime(14, 22, 30));
+    signInForContent();
+
+    $id = $this->postJson('/api/v1/admin/articles', [
+        'title' => 'Just posted',
+        'status' => 'Published',
+        'publishAt' => '',
+        'body' => 'Body of a fresh story.',
+    ])->assertCreated()->json('data.id');
+
+    $article = Article::query()->findOrFail($id);
+
+    expect($article->publish_at)->toBeNull()
+        ->and($article->published_at?->equalTo(now()))->toBeTrue();
+
+    $publishedAt = $this->getJson('/api/v1/articles/'.$article->slug)->assertOk()->json('data.publishedAt');
+
+    expect(abs(now()->diffInSeconds(\Illuminate\Support\Facades\Date::parse($publishedAt))))->toBeLessThan(2);
+});
+
+it('round-trips admin publishAt as UTC ISO so the local picker can reload it', function () {
+    config(['app.timezone' => 'UTC']);
+    $this->travelTo(now()->setTime(12, 0));
+    signInForContent();
+
+    $iso = now()->subHour()->toIso8601String();
+
+    $publishAt = $this->postJson('/api/v1/admin/articles', [
+        'title' => 'ISO round trip',
+        'status' => 'Published',
+        'publishAt' => $iso,
+    ])->assertCreated()->json('data.publishAt');
+
+    expect(\Illuminate\Support\Facades\Date::parse($publishAt)->equalTo(now()->subHour()))->toBeTrue();
+
+    $again = $this->getJson('/api/v1/admin/articles/'.Article::query()->where('title', 'ISO round trip')->value('id'))
+        ->assertOk()
+        ->json('data.publishAt');
+
+    expect(\Illuminate\Support\Facades\Date::parse($again)->equalTo(now()->subHour()))->toBeTrue();
 });
 
 it('hides a story dated in the future until that time, and publishes it when the date is cleared', function () {
