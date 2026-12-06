@@ -47,6 +47,21 @@ it('crops a video to the chosen shape and focus', function (string $options, arr
     'an unknown shape' => ['{ratio=7:5 focus=10,10}', ['align' => 'center', 'size' => 'full']],
 ]);
 
+it('reads the credit of a picture and the caption and credit of a video', function (string $line, array $expected) {
+    expect(ArticleBody::blocks($line)[0])->toMatchArray($expected);
+})->with([
+    'a picture credit with spaces' => ['![Ground](https://cdn.example.com/g.jpg){credit="Photo: TMN Sport" align=left}', ['text' => 'Ground', 'credit' => 'Photo: TMN Sport', 'align' => 'left']],
+    'a video caption and credit' => ['[video](https://www.youtube.com/watch?v=abc){caption="The last over" credit="TMN Sport"}', ['caption' => 'The last over', 'credit' => 'TMN Sport']],
+    'a credit without quotes' => ['![Ground](https://cdn.example.com/g.jpg){credit=Reuters}', ['credit' => 'Reuters']],
+]);
+
+it('leaves out a credit or caption that is empty or not meant for that block', function () {
+    expect(ArticleBody::blocks('![Ground](https://cdn.example.com/g.jpg){caption="Not here" credit=""}')[0])
+        ->toBe(['type' => 'image', 'text' => 'Ground', 'src' => 'https://cdn.example.com/g.jpg', 'align' => 'center', 'size' => 'full'])
+        ->and(ArticleBody::blocks('[video](https://www.youtube.com/watch?v=abc)')[0])
+        ->not->toHaveKeys(['caption', 'credit']);
+});
+
 it('leaves pictures and videos out of the excerpt and the reading time', function () {
     Article::factory()->create([
         'slug' => 'with-media',
