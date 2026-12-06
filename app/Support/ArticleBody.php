@@ -11,7 +11,8 @@ use Illuminate\Support\Str;
  * inside a paragraph are drawn by the site.
  *
  * An image or video may say how it is placed: "![alt](url){align=left size=small}" or
- * "[video](url){align=center size=full ratio=16:9 focus=50,30}". A backslash keeps the sign after it as plain text
+ * "[video](url){align=center size=full ratio=16:9 focus=50,30}". Either may also name a credit, and a video a
+ * caption, in quotes when it has spaces: "{credit="Photo: TMN Sport" caption="The last over"}". A backslash keeps the sign after it as plain text
  * ("\# not a heading", "a \| b" inside a table cell).
  */
 final class ArticleBody
@@ -48,8 +49,8 @@ final class ArticleBody
                 Str::startsWith($chunk, '> ') => ['type' => 'quote', 'text' => trim(Str::after($chunk, '> '))],
                 self::allLines($lines, '/^[-*] /') => ['type' => 'list', 'ordered' => false, 'items' => self::listItems($lines, '/^[-*] /')],
                 self::allLines($lines, '/^\d+[.)] /') => ['type' => 'list', 'ordered' => true, 'items' => self::listItems($lines, '/^\d+[.)] /')],
-                (bool) preg_match(self::IMAGE, $chunk, $image) => ['type' => 'image', 'text' => $image[1], 'src' => $image[2], ...self::placement($image[3] ?? '')],
-                (bool) preg_match(self::VIDEO, $chunk, $video) => ['type' => 'video', 'text' => 'Video', 'src' => $video[1], ...self::placement($video[2] ?? ''), ...self::frame($video[2] ?? '')],
+                (bool) preg_match(self::IMAGE, $chunk, $image) => ['type' => 'image', 'text' => $image[1], 'src' => $image[2], ...self::placement($image[3] ?? ''), ...self::notes($image[3] ?? '', false)],
+                (bool) preg_match(self::VIDEO, $chunk, $video) => ['type' => 'video', 'text' => 'Video', 'src' => $video[1], ...self::placement($video[2] ?? ''), ...self::frame($video[2] ?? ''), ...self::notes($video[2] ?? '', true)],
                 self::allLines($lines, '/^\|.*\|$/') => ['type' => 'table', 'text' => '', 'rows' => self::tableRows($lines)],
                 default => ['type' => 'paragraph', 'text' => preg_replace('/\s*\R\s*/', ' ', $chunk) ?? $chunk],
             };
@@ -121,9 +122,30 @@ final class ArticleBody
      */
     private static function options(string $options): array
     {
-        preg_match_all('/([a-z]+)=([^\s]+)/', $options, $pairs);
+        preg_match_all('/([a-z]+)=(?:"([^"]*)"|(\S+))/', $options, $pairs, PREG_SET_ORDER);
 
-        return array_combine($pairs[1], $pairs[2]);
+        $values = [];
+
+        foreach ($pairs as $pair) {
+            $values[$pair[1]] = $pair[3] ?? $pair[2];
+        }
+
+        return $values;
+    }
+
+    /**
+     * The words under a picture or video: its credit, and for a video its caption (a picture's caption is its text).
+     *
+     * @return array{caption?: string, credit?: string}
+     */
+    private static function notes(string $options, bool $withCaption): array
+    {
+        $values = self::options($options);
+
+        return array_filter([
+            'caption' => $withCaption ? trim($values['caption'] ?? '') : '',
+            'credit' => trim($values['credit'] ?? ''),
+        ], fn (string $note): bool => $note !== '');
     }
 
     /**
