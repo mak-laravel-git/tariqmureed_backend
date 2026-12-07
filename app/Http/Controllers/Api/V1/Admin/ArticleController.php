@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Writer;
 use App\Support\ArticleBody;
 use App\Support\EditorialTime;
+use App\Support\VideoShareLink;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,22 @@ class ArticleController extends ResourceController
         $data = $request->validate(['body' => ['present', 'nullable', 'string', 'max:100000']]);
 
         return response()->json(['data' => ArticleBody::blocks((string) $data['body'])]);
+    }
+
+    /**
+     * The full address behind a short or "share" video link, which the players cannot open themselves.
+     */
+    public function videoLink(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->canAny(['articles.create', 'articles.edit']), 403);
+
+        $data = $request->validate(['url' => ['required', 'string', 'url:https', 'max:500']]);
+
+        $address = VideoShareLink::resolve($data['url']);
+
+        abort_if($address === null, 422, 'That link could not be opened. Open it in your browser, then copy the full address from there.');
+
+        return response()->json(['data' => ['url' => $address]]);
     }
 
     protected function model(): string

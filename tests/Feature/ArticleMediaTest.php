@@ -119,7 +119,7 @@ it('uploads a video and lists it apart from the images', function () {
     Storage::disk('public')->assertMissing($path);
 });
 
-it('accepts videos up to 100 MB in MP4 or WebM only', function (string $name, int $kilobytes, string $mime, int $status) {
+it('accepts videos up to 100 MB in MP4, WebM, MOV or M4V only', function (string $name, int $kilobytes, string $mime, int $status) {
     Storage::fake('public');
     signInForArticleMedia();
 
@@ -138,7 +138,7 @@ it('answers a broken video file with the rules for videos', function () {
 
     $this->postJson('/api/v1/admin/media', ['file' => UploadedFile::fake()->create('broken.mp4', 1, 'text/plain')])
         ->assertUnprocessable()
-        ->assertJsonPath('errors.file.0', 'Videos must be MP4 or WebM files.');
+        ->assertJsonPath('errors.file.0', 'Videos must be MP4, WebM, MOV or M4V files.');
 });
 
 it('keeps signs the editor marked as plain text', function () {

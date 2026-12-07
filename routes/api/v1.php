@@ -172,6 +172,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
     Route::get('articles/tags', [AdminArticleController::class, 'tags'])->middleware('can:articles.index')->name('articles.tags');
     // Needs the permission to write or to edit stories (checked by the controller).
     Route::post('articles/preview', [AdminArticleController::class, 'preview'])->name('articles.preview');
+    Route::post('articles/video-link', [AdminArticleController::class, 'videoLink'])->middleware('throttle:30,1')->name('articles.video-link');
     Route::get('advertisements/placements', [AdminAdvertisementController::class, 'placements'])->middleware('can:advertisements.index')->name('advertisements.placements');
     Route::get('advertisements/report', [AdminAdvertisementController::class, 'report'])->middleware('can:advertisements.index')->name('advertisements.report');
 

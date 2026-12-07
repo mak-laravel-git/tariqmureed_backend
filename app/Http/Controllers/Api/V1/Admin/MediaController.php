@@ -39,39 +39,50 @@ class MediaController extends Controller
     }
 
     /**
-     * Add one picture or video: an uploaded file (SVG is not accepted because it can carry scripts; videos are MP4
-     * or WebM), or a link to an image that is already online.
+     * Add one picture or video: an uploaded file (SVG is not accepted because it can carry scripts; videos are MP4,
+     * WebM, MOV or M4V), or a link to an image that is already online.
      */
     public function store(Request $request): JsonResponse
     {
         // By the name too, so a broken file called "clip.mp4" is answered with the rules for videos.
         $upload = $request->file('file');
         $isVideo = str_starts_with((string) $upload?->getMimeType(), 'video/')
-            || in_array(strtolower((string) $upload?->getClientOriginalExtension()), ['mp4', 'webm'], true);
+            || in_array(strtolower((string) $upload?->getClientOriginalExtension()), ['mp4', 'webm', 'mov', 'm4v'], true);
 
         $request->validate([
             'file' => [
                 'nullable', 'required_without:url', 'file',
-                $isVideo ? 'mimes:mp4,webm' : 'mimes:jpg,jpeg,png,webp,gif',
+                $isVideo ? 'mimes:mp4,webm,mov,qt,m4v' : 'mimes:jpg,jpeg,png,webp,gif',
                 'max:'.($isVideo ? self::MAX_VIDEO_KB : self::MAX_IMAGE_KB),
             ],
             'url' => ['nullable', 'required_without:file', 'url:http,https', 'max:500'],
             'title' => ['nullable', 'string', 'max:150'],
             'alt' => ['nullable', 'string', 'max:250'],
         ], [
-            'file.mimes' => $isVideo ? 'Videos must be MP4 or WebM files.' : 'Images must be JPG, PNG, WebP or GIF files.',
+            'file.mimes' => $isVideo ? 'Videos must be MP4, WebM, MOV or M4V files.' : 'Images must be JPG, PNG, WebP or GIF files.',
             'file.max' => $isVideo ? 'Videos must be 100 MB or smaller.' : 'Images must be 10 MB or smaller.',
         ]);
 
         $file = $request->file('file');
         $name = $file ? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) : pathinfo((string) parse_url($request->string('url')->toString(), PHP_URL_PATH), PATHINFO_FILENAME);
 
+        // MOV and M4V hold their picture the way MP4 does, and browsers play them best under that name.
+        $asMp4 = $file && $isVideo && in_array($file->guessExtension(), ['mov', 'qt', 'm4v'], true);
+
         $asset = MediaAsset::query()->create([
             'title' => $request->filled('title') ? trim($request->string('title')->toString()) : Str::limit($name ?: ($isVideo ? 'Video' : 'Image'), 140, ''),
             'alt_text' => $request->filled('alt') ? trim($request->string('alt')->toString()) : null,
-            'path' => $file ? $file->store($isVideo ? 'media/videos' : 'media', 'public') : 'external',
+            'path' => match (true) {
+                ! $file => 'external',
+                $asMp4 => $file->storeAs('media/videos', pathinfo($file->hashName(), PATHINFO_FILENAME).'.mp4', 'public'),
+                default => $file->store($isVideo ? 'media/videos' : 'media', 'public'),
+            },
             'external_url' => $file ? null : $request->string('url')->toString(),
-            'mime' => $file ? (string) $file->getMimeType() : 'image/external',
+            'mime' => match (true) {
+                ! $file => 'image/external',
+                $asMp4 => 'video/mp4',
+                default => (string) $file->getMimeType(),
+            },
             'size' => $file ? $file->getSize() : 0,
             'user_id' => $request->user()->id,
         ]);

@@ -12,7 +12,8 @@ use Illuminate\Support\Str;
  *
  * An image or video may say how it is placed: "![alt](url){align=left size=small}" or
  * "[video](url){align=center size=full ratio=16:9 focus=50,30}". Either may also name a credit, and a video a
- * caption, in quotes when it has spaces: "{credit="Photo: TMN Sport" caption="The last over"}". A backslash keeps the sign after it as plain text
+ * caption, in quotes when it has spaces: "{credit="Photo: TMN Sport" caption="The last over"}". "embed=yes" says that
+ * the address of a video is a player taken from another site's embed code. A backslash keeps the sign after it as plain text
  * ("\# not a heading", "a \| b" inside a table cell).
  */
 final class ArticleBody
@@ -50,7 +51,7 @@ final class ArticleBody
                 self::allLines($lines, '/^[-*] /') => ['type' => 'list', 'ordered' => false, 'items' => self::listItems($lines, '/^[-*] /')],
                 self::allLines($lines, '/^\d+[.)] /') => ['type' => 'list', 'ordered' => true, 'items' => self::listItems($lines, '/^\d+[.)] /')],
                 (bool) preg_match(self::IMAGE, $chunk, $image) => ['type' => 'image', 'text' => $image[1], 'src' => $image[2], ...self::placement($image[3] ?? ''), ...self::notes($image[3] ?? '', false)],
-                (bool) preg_match(self::VIDEO, $chunk, $video) => ['type' => 'video', 'text' => 'Video', 'src' => $video[1], ...self::placement($video[2] ?? ''), ...self::frame($video[2] ?? ''), ...self::notes($video[2] ?? '', true)],
+                (bool) preg_match(self::VIDEO, $chunk, $video) => ['type' => 'video', 'text' => 'Video', 'src' => $video[1], ...self::placement($video[2] ?? ''), ...self::frame($video[2] ?? ''), ...self::notes($video[2] ?? '', true), ...self::player($video[2] ?? '')],
                 self::allLines($lines, '/^\|.*\|$/') => ['type' => 'table', 'text' => '', 'rows' => self::tableRows($lines)],
                 default => ['type' => 'paragraph', 'text' => preg_replace('/\s*\R\s*/', ' ', $chunk) ?? $chunk],
             };
@@ -113,6 +114,16 @@ final class ArticleBody
             : ['x' => 50, 'y' => 50];
 
         return ['ratio' => $values['ratio'], 'focus' => $focus];
+    }
+
+    /**
+     * Marks an address taken from another site's embed code, which the website shows in a frame as it is.
+     *
+     * @return array{embed?: true}
+     */
+    private static function player(string $options): array
+    {
+        return (self::options($options)['embed'] ?? '') === 'yes' ? ['embed' => true] : [];
     }
 
     /**
