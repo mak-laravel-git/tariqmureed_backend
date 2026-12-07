@@ -11,6 +11,7 @@ use App\Models\Writer;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
@@ -232,10 +233,10 @@ it('stores absolute ISO publish times from any editor timezone without shifting 
 
     $adminPublishAt = $response->json('data.publishAt');
     expect($adminPublishAt)->not->toBeNull()
-        ->and(abs(now()->subMinutes(10)->diffInSeconds(\Illuminate\Support\Facades\Date::parse($adminPublishAt))))->toBeLessThan(2);
+        ->and(abs(now()->subMinutes(10)->diffInSeconds(Date::parse($adminPublishAt))))->toBeLessThan(2);
 
     $publicPublishedAt = $this->getJson('/api/v1/articles/'.$article->slug)->assertOk()->json('data.publishedAt');
-    expect(abs(now()->subMinutes(10)->diffInSeconds(\Illuminate\Support\Facades\Date::parse($publicPublishedAt))))->toBeLessThan(2);
+    expect(abs(now()->subMinutes(10)->diffInSeconds(Date::parse($publicPublishedAt))))->toBeLessThan(2);
 });
 
 it('publishes immediately when publication date is left empty, with UTC ISO close to now', function () {
@@ -257,7 +258,7 @@ it('publishes immediately when publication date is left empty, with UTC ISO clos
 
     $publishedAt = $this->getJson('/api/v1/articles/'.$article->slug)->assertOk()->json('data.publishedAt');
 
-    expect(abs(now()->diffInSeconds(\Illuminate\Support\Facades\Date::parse($publishedAt))))->toBeLessThan(2);
+    expect(abs(now()->diffInSeconds(Date::parse($publishedAt))))->toBeLessThan(2);
 });
 
 it('round-trips admin publishAt as UTC ISO so the local picker can reload it', function () {
@@ -273,13 +274,13 @@ it('round-trips admin publishAt as UTC ISO so the local picker can reload it', f
         'publishAt' => $iso,
     ])->assertCreated()->json('data.publishAt');
 
-    expect(\Illuminate\Support\Facades\Date::parse($publishAt)->equalTo(now()->subHour()))->toBeTrue();
+    expect(Date::parse($publishAt)->equalTo(now()->subHour()))->toBeTrue();
 
     $again = $this->getJson('/api/v1/admin/articles/'.Article::query()->where('title', 'ISO round trip')->value('id'))
         ->assertOk()
         ->json('data.publishAt');
 
-    expect(\Illuminate\Support\Facades\Date::parse($again)->equalTo(now()->subHour()))->toBeTrue();
+    expect(Date::parse($again)->equalTo(now()->subHour()))->toBeTrue();
 });
 
 it('hides a story dated in the future until that time, and publishes it when the date is cleared', function () {
@@ -330,6 +331,15 @@ it('lists in the footer only the active categories an administrator chose', func
         ->assertCreated()->assertJsonPath('data.showInFooter', false);
     $this->postJson('/api/v1/admin/categories', ['title' => 'Old news', 'status' => 'Archived', 'showInFooter' => true])->assertCreated();
     $this->postJson('/api/v1/admin/categories', ['title' => 'Interviews', 'status' => 'Active', 'showInFooter' => '1'])->assertCreated();
+    $this->postJson('/api/v1/admin/categories', ['title' => 'Womens cricket', 'status' => 'Active', 'showInFooter' => true])->assertCreated();
+
+    // A chosen category with nothing published in it is not linked from the footer.
+    Article::factory()->create(['category_id' => Category::query()->where('slug', 'womens-cricket')->value('id'), 'status' => 'Draft']);
+    $this->getJson('/api/v1/categories/footer')->assertExactJson(['data' => []]);
+
+    foreach (Category::query()->where('slug', '!=', 'womens-cricket')->pluck('id') as $id) {
+        Article::factory()->create(['category_id' => $id]);
+    }
 
     expect($this->getJson('/api/v1/categories/footer')->assertOk()->json('data'))
         ->toBe([['slug' => 'analysis', 'name' => 'Analysis'], ['slug' => 'interviews', 'name' => 'Interviews']]);
