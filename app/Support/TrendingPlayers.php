@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  */
 final class TrendingPlayers
 {
-    public const LIMIT = 4;
+    public const LIMIT = 6;
 
     /** How far back a story still makes a player part of the news. */
     private const NEWS_DAYS = 30;
