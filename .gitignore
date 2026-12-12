@@ -6,9 +6,7 @@
 /vendor
 /database/*.sqlite
 .DS_Store
-.env
 .env.backup
-.env.production
 .envlive
 .phpactor.json
 .phpunit.result.cache
