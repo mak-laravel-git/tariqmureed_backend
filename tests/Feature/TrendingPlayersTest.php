@@ -76,7 +76,7 @@ it('lists players named in recent stories first and fills the other places by ru
 
     $this->getJson('/api/v1/players/trending')
         ->assertOk()
-        ->assertJsonPath('data.*.name', ['Twice Named', 'Once Named', 'Top Scorer', 'Second Scorer']);
+        ->assertJsonPath('data.*.name', ['Twice Named', 'Once Named', 'Top Scorer', 'Second Scorer', 'Third Scorer', 'Fourth Scorer']);
 });
 
 it('does not count a story that visitors cannot read or that is over a month old', function (Closure $story) {
