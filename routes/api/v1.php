@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Admin\GoogleAdsController as AdminGoogleAdsContr
 use App\Http\Controllers\Api\V1\Admin\GoogleAnalyticsController as AdminGoogleAnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\HomeTeamController as AdminHomeTeamController;
 use App\Http\Controllers\Api\V1\Admin\LiveCentreController as AdminLiveCentreController;
+use App\Http\Controllers\Api\V1\Admin\MailSettingsController as AdminMailSettingsController;
 use App\Http\Controllers\Api\V1\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Api\V1\Admin\NewsletterSubscriberController as AdminNewsletterSubscriberController;
 use App\Http\Controllers\Api\V1\Admin\PageController as AdminPageController;
@@ -195,12 +196,14 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
     });
 
     // Modules that share the common admin table and form: path => [controller, permission prefix].
-    foreach ([
-        'articles' => [AdminArticleController::class, 'articles'],
-        'categories' => [AdminCategoryController::class, 'categories'],
-        'writers' => [AdminWriterController::class, 'writers'],
-        'advertisements' => [AdminAdvertisementController::class, 'advertisements'],
-    ] as $path => [$controller, $permission]) {
+    foreach (
+        [
+            'articles' => [AdminArticleController::class, 'articles'],
+            'categories' => [AdminCategoryController::class, 'categories'],
+            'writers' => [AdminWriterController::class, 'writers'],
+            'advertisements' => [AdminAdvertisementController::class, 'advertisements'],
+        ] as $path => [$controller, $permission]
+    ) {
         Route::prefix($path)->name("{$path}.")->controller($controller)->group(function () use ($permission) {
             Route::get('/', 'index')->middleware("can:{$permission}.index")->name('index');
             Route::post('/', 'store')->middleware("can:{$permission}.create")->name('store');
@@ -222,6 +225,11 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
     // The daily briefing's addresses are personal data, so they need the same permission as the website settings.
     Route::get('newsletter-subscribers', [AdminNewsletterSubscriberController::class, 'index'])->middleware('can:settings.view')->name('newsletter-subscribers.index');
     Route::get('newsletter-subscribers/{id}', [AdminNewsletterSubscriberController::class, 'show'])->middleware('can:settings.view')->name('newsletter-subscribers.show');
+
+    // SMTP credentials live in the settings table; password never leaves the API.
+    Route::get('mail', [AdminMailSettingsController::class, 'show'])->middleware('can:settings.view')->name('mail.show');
+    Route::put('mail', [AdminMailSettingsController::class, 'update'])->middleware('can:settings.edit')->name('mail.update');
+    Route::post('mail/test', [AdminMailSettingsController::class, 'test'])->middleware('can:settings.edit')->name('mail.test');
 
     Route::get('competitions', [AdminCompetitionController::class, 'index'])->middleware('can:integrations.view')->name('competitions.index');
     Route::get('competitions/arrangement', [AdminCompetitionController::class, 'arrangement'])->middleware('can:settings.view')->name('competitions.arrangement');
