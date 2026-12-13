@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\RoleEnum;
+use App\Support\ConfigureMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureRateLimiting();
         $this->configureSpatiePermissions();
+        ConfigureMail::apply();
     }
 
     /**
