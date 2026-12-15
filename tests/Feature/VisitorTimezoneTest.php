@@ -53,3 +53,18 @@ it('gives the alert bar what it needs to show the start in any time zone', funct
         ->and($entry['startsAt'])->toBe('2026-11-28T03:00:00+00:00')
         ->and($entry['text'])->toBe('NEXT · India v Australia · Sat 09:00 GMT+6');
 });
+
+it('writes the alert bar fallback text and the match day in the visitor time zone when one is sent', function () {
+    $home = Team::factory()->create(['name' => 'India']);
+    $away = Team::factory()->create(['name' => 'Australia']);
+    fixtureStarting('2026-11-28 03:00:00', 'a')->update(['local_team_id' => $home->id, 'visitor_team_id' => $away->id]);
+
+    $fallback = collect($this->getJson('/api/v1/ticker?tz=Mars/Olympus')->assertOk()->json('data'))->firstWhere('href', '/matches/a');
+    $entry = collect($this->getJson('/api/v1/ticker?tz=Europe/London')->assertOk()->json('data'))->firstWhere('href', '/matches/a');
+
+    expect($entry['text'])->toBe('NEXT · India v Australia · Sat 03:00 GMT')
+        ->and($fallback['text'])->toBe('NEXT · India v Australia · Sat 09:00 GMT+6');
+
+    $this->getJson('/api/v1/matches?tz=Europe/London')->assertOk();
+    $this->getJson('/api/v1/matches/a?tz=Europe/London')->assertOk()->assertJsonPath('data.home.startTime', '03:00');
+});
