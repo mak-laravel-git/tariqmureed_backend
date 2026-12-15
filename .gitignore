@@ -6,9 +6,7 @@
 /vendor
 /database/*.sqlite
 .DS_Store
-.env
 .env.backup
-.env.production
 .envlive
 .phpactor.json
 .phpunit.result.cache
@@ -21,3 +19,5 @@ yarn-error.log
 /.idea
 /.nova
 /.zed
+config.bat
+node_modules
