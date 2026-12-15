@@ -76,9 +76,9 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
 Route::get('competitions', [CompetitionController::class, 'index'])->name('competitions.index');
 Route::get('competitions/spotlight', [CompetitionController::class, 'spotlight'])->name('competitions.spotlight');
 
-Route::get('matches', [MatchController::class, 'index'])->name('matches.index');
-Route::get('matches/summary', [MatchController::class, 'summary'])->name('matches.summary');
-Route::get('matches/{slug}', [MatchController::class, 'show'])->name('matches.show');
+Route::get('matches', [MatchController::class, 'index'])->middleware(UseVisitorTimezone::class)->name('matches.index');
+Route::get('matches/summary', [MatchController::class, 'summary'])->middleware(UseVisitorTimezone::class)->name('matches.summary');
+Route::get('matches/{slug}', [MatchController::class, 'show'])->middleware(UseVisitorTimezone::class)->name('matches.show');
 Route::get('matchday', MatchdayController::class)->middleware(UseVisitorTimezone::class)->name('matchday');
 
 Route::get('series', [SeriesController::class, 'index'])->name('series.index');
@@ -88,8 +88,8 @@ Route::get('teams', [TeamController::class, 'index'])->name('teams.index');
 Route::get('teams/directory', [TeamController::class, 'directory'])->name('teams.directory');
 Route::get('teams/home', [TeamController::class, 'home'])->name('teams.home');
 Route::get('teams/{slug}', [TeamController::class, 'show'])->name('teams.show');
-Route::get('teams/{slug}/fixtures', [TeamController::class, 'fixtures'])->name('teams.fixtures');
-Route::get('teams/{slug}/schedule', [TeamController::class, 'schedule'])->name('teams.schedule');
+Route::get('teams/{slug}/fixtures', [TeamController::class, 'fixtures'])->middleware(UseVisitorTimezone::class)->name('teams.fixtures');
+Route::get('teams/{slug}/schedule', [TeamController::class, 'schedule'])->middleware(UseVisitorTimezone::class)->name('teams.schedule');
 
 Route::get('players', [PlayerController::class, 'index'])->name('players.index');
 Route::get('players/trending', [PlayerController::class, 'trending'])->name('players.trending');
@@ -135,7 +135,7 @@ Route::post('visits', VisitController::class)
     ->withoutMiddleware('throttle:api')
     ->middleware('throttle:visits')
     ->name('visits');
-Route::get('ticker', TickerController::class)->name('ticker');
+Route::get('ticker', TickerController::class)->middleware(UseVisitorTimezone::class)->name('ticker');
 Route::post('newsletter/subscribers', NewsletterController::class)->name('newsletter.subscribe');
 
 Route::get('settings', SiteSettingsController::class)->name('settings.show');
