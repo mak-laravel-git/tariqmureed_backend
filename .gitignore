@@ -19,5 +19,6 @@ yarn-error.log
 /.idea
 /.nova
 /.zed
-config.bat
 node_modules
+.env
+.env.production
