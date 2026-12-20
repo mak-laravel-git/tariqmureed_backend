@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\MatchdayController;
 use App\Http\Controllers\Api\V1\NewsController;
 use App\Http\Controllers\Api\V1\NewsletterController;
 use App\Http\Controllers\Api\V1\PageController;
+use App\Http\Controllers\Api\V1\PageExistsController;
 use App\Http\Controllers\Api\V1\PlayerController;
 use App\Http\Controllers\Api\V1\RankingController;
 use App\Http\Controllers\Api\V1\SeoController;
@@ -112,6 +113,7 @@ Route::get('articles/most-read', [ArticleController::class, 'mostRead'])->name('
 Route::get('articles', [ArticleController::class, 'index'])->name('articles.index');
 Route::get('articles/{slug}', [ArticleController::class, 'show'])->name('articles.show');
 Route::get('articles/{slug}/exists', [ArticleController::class, 'exists'])->name('articles.exists');
+Route::get('exists/{type}/{slug}', PageExistsController::class)->whereIn('type', ['matches', 'players', 'teams', 'series', 'writers'])->name('pages.exists');
 Route::get('news', NewsController::class)->name('news');
 Route::get('categories/footer', [CategoryController::class, 'footer'])->name('categories.footer');
 Route::get('rankings', RankingController::class)->name('rankings');
