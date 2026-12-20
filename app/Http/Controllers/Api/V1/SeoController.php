@@ -29,8 +29,8 @@ class SeoController extends Controller
 
     /**
      * The addresses for sitemap.xml: stories search engines may index, plus the profile, team, series and match pages.
-     * Teams without a current player, players without career figures and writers without a published story are left
-     * out: their pages are nearly empty.
+     * Teams without a current player, players without career figures, writers without a published story and series
+     * without a single match are left out, and so are matches more than a day away: their pages are nearly empty.
      */
     public function sitemap(): JsonResponse
     {
@@ -53,10 +53,11 @@ class SeoController extends Controller
             'writers' => $slugs(Writer::query()->where('status', 'Active')->whereHas('articles', fn (Builder $stories) => $stories->visible())),
             'teams' => $slugs(Team::query()->withCurrentPlayers()),
             'players' => $slugs(Player::query()->whereNotNull('career')->whereJsonLength('career', '>', 0)),
-            'series' => $slugs(League::query()),
-            // Matches from the last 30 days and the next 30 days: older scorecards are not worth a crawl budget.
+            'series' => $slugs(League::query()->whereHas('fixtures')),
+            // Matches of the last 30 days and the next 24 hours: older scorecards are not worth a crawl budget, and a
+            // match further ahead has only its two team names to show.
             'matches' => Fixture::query()
-                ->whereBetween('starting_at', [now()->subDays(30), now()->addDays(30)])
+                ->whereBetween('starting_at', [now()->subDays(30), now()->addDay()])
                 ->orderBy('starting_at')
                 ->limit(2000)
                 ->pluck('slug')
