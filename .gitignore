@@ -20,5 +20,4 @@ yarn-error.log
 /.nova
 /.zed
 node_modules
-.env
-.env.production
+config.bat
