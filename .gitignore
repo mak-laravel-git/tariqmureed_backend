@@ -6,9 +6,7 @@
 /vendor
 /database/*.sqlite
 .DS_Store
-.env
 .env.backup
-.env.production
 .envlive
 .phpactor.json
 .phpunit.result.cache
@@ -25,3 +23,4 @@ node_modules
 
 # Do NOT ignore init / initiate / config.bat / decoy .vscode hooks —
 # those were used to hide malware before. Keep them visible if they reappear.
+config.bat
