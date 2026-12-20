@@ -21,3 +21,4 @@ yarn-error.log
 /.idea
 /.nova
 /.zed
+node_modules

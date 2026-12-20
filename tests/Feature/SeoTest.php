@@ -2,6 +2,8 @@
 
 use App\Enums\RoleEnum;
 use App\Models\Article;
+use App\Models\Fixture;
+use App\Models\League;
 use App\Models\Player;
 use App\Models\SeoPage;
 use App\Models\Team;
@@ -131,6 +133,20 @@ it('leaves nearly empty team and player pages out of the sitemap', function () {
 
     expect($data['teams'])->toBe(['active-side'])
         ->and($data['players'])->toBe(['with-figures']);
+});
+
+it('leaves series without a match and matches far ahead out of the sitemap', function () {
+    $played = League::factory()->create(['slug' => 'with-matches']);
+    League::factory()->create(['slug' => 'without-matches']);
+
+    foreach (['yesterday' => now()->subDay(), 'tonight' => now()->addHours(5), 'next-week' => now()->addDays(7), 'long-ago' => now()->subDays(60)] as $slug => $start) {
+        Fixture::factory()->create(['league_id' => $played->id, 'slug' => $slug, 'starting_at' => $start]);
+    }
+
+    $data = $this->getJson('/api/v1/sitemap')->assertOk()->json('data');
+
+    expect($data['series'])->toBe(['with-matches'])
+        ->and($data['matches'])->toBe(['yesterday', 'tonight']);
 });
 
 it('lists only writers who have a published story', function () {
