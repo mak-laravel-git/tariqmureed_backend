@@ -14,7 +14,7 @@ it('says a page that exists is there', function (string $type, Closure $make) {
         ->assertExactJson(['data' => ['exists' => true]]);
 })->with([
     'a match' => ['matches', fn () => Fixture::factory()->create(['slug' => 'the-slug'])],
-    'a player' => ['players', fn () => Player::factory()->create(['slug' => 'the-slug'])],
+    'a player' => ['players', fn () => Player::factory()->withCareer()->create(['slug' => 'the-slug'])],
     'a team' => ['teams', fn () => Team::factory()->create(['slug' => 'the-slug'])],
     'a series' => ['series', fn () => League::factory()->create(['slug' => 'the-slug'])],
     'a writer' => ['writers', fn () => Writer::factory()->create(['slug' => 'the-slug', 'status' => 'Active'])],

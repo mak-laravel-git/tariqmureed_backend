@@ -128,6 +128,8 @@ it('leaves nearly empty team and player pages out of the sitemap', function () {
     Player::factory()->for($active)->create(['slug' => 'with-figures', 'career' => $career]);
     Player::factory()->for($active)->create(['slug' => 'without-figures', 'career' => null]);
     Player::factory()->for($retired)->create(['slug' => 'empty-figures', 'career' => [], 'date_of_birth' => now()->subYears(60)]);
+    // A team whose only players are young but have no figures has nothing to list on its page.
+    Player::factory()->for(Team::factory()->create(['slug' => 'blank-side']))->withoutData()->create(['slug' => 'blank-young']);
 
     $data = $this->getJson('/api/v1/sitemap')->assertOk()->json('data');
 

@@ -293,7 +293,7 @@ it('keeps a match that began on an earlier day in today and this week while it i
 it('builds the teams list, directory, profile and fixtures', function () {
     cricketFixture(['id' => 1, 'slug' => 'a']);
     Team::factory()->create(['name' => 'Idle Team', 'slug' => 'idle-team']);
-    Player::factory()->create(['team_id' => 40, 'fullname' => 'Rohit Sharma', 'slug' => 'rohit-sharma', 'position' => 'Batsman']);
+    Player::factory()->withCareer()->create(['team_id' => 40, 'fullname' => 'Rohit Sharma', 'slug' => 'rohit-sharma', 'position' => 'Batsman']);
 
     expect($this->getJson('/api/v1/teams')->json('data.*.slug'))->toBe(['australia', 'india']);
 
@@ -369,10 +369,10 @@ it('shows a player and fetches the career once from SportMonks', function () {
 
 it('still shows a player when SportMonks is unreachable', function () {
     config(['sportmonks.token' => 'secret-token-123']);
-    Player::factory()->create(['slug' => 'someone', 'fullname' => 'Some One', 'team_id' => null]);
+    Player::factory()->withCareer()->create(['slug' => 'someone', 'fullname' => 'Some One', 'team_id' => null, 'details_synced_at' => now()->subWeeks(2)]);
     Http::fake(['*' => Http::response([], 500)]);
 
-    $this->getJson('/api/v1/players/someone')->assertOk()->assertJsonPath('data.career', []);
+    $this->getJson('/api/v1/players/someone')->assertOk()->assertJsonPath('data.career.0.format', 'ODI');
 });
 
 it('serves the official rankings table by gender and format', function () {
@@ -432,7 +432,8 @@ it('shows the players who played recently, most recent first, and leaves retired
 
     $player('abdul', ['date_of_birth' => now()->subYears(47), 'career' => [['type' => 'ODI', 'batting' => ['runs_scored' => 5000, 'innings' => 100]]]]);
     $player('babar', ['last_played_at' => now()->subMonths(2), 'career' => [['type' => 'ODI', 'batting' => ['runs_scored' => 900, 'innings' => 20]]]]);
-    $player('zaman', ['last_played_at' => now()->subWeek()]);
+    $player('zaman', ['last_played_at' => now()->subWeek(), 'career' => [['type' => 'T20I', 'batting' => ['runs_scored' => 300, 'innings' => 10]]]]);
+    $player('nodata', ['last_played_at' => now()->subDay(), 'career' => []]);
     $player('longago', ['last_played_at' => now()->subYears(3)]);
 
     $data = $this->getJson('/api/v1/teams/pakistan')->assertOk()->json('data');
@@ -443,9 +444,10 @@ it('shows the players who played recently, most recent first, and leaves retired
 
 it('falls back to players young enough to be active when a team has no match on record', function () {
     $team = Team::factory()->national()->create(['name' => 'Nepal', 'slug' => 'nepal']);
-    Player::factory()->create(['team_id' => $team->id, 'slug' => 'veteran', 'fullname' => 'A Veteran', 'date_of_birth' => now()->subYears(45)]);
-    Player::factory()->create(['team_id' => $team->id, 'slug' => 'youngster', 'fullname' => 'B Youngster', 'date_of_birth' => now()->subYears(22)]);
-    Player::factory()->create(['team_id' => $team->id, 'slug' => 'unknown-age', 'fullname' => 'C Unknown', 'date_of_birth' => null]);
+    Player::factory()->withCareer()->create(['team_id' => $team->id, 'slug' => 'veteran', 'fullname' => 'A Veteran', 'date_of_birth' => now()->subYears(45)]);
+    Player::factory()->withCareer()->create(['team_id' => $team->id, 'slug' => 'youngster', 'fullname' => 'B Youngster', 'date_of_birth' => now()->subYears(22)]);
+    Player::factory()->withCareer()->create(['team_id' => $team->id, 'slug' => 'unknown-age', 'fullname' => 'C Unknown', 'date_of_birth' => null]);
+    Player::factory()->create(['team_id' => $team->id, 'slug' => 'no-figures', 'fullname' => 'D Blank', 'date_of_birth' => now()->subYears(21)]);
 
     $data = $this->getJson('/api/v1/teams/nepal')->assertOk()->json('data');
 

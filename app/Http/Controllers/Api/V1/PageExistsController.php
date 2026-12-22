@@ -21,7 +21,7 @@ class PageExistsController extends Controller
     {
         $exists = match ($type) {
             'matches' => Fixture::query(),
-            'players' => Player::query(),
+            'players' => Player::query()->openable(),
             'teams' => Team::query(),
             'series' => League::query(),
             'writers' => Writer::query()->where('status', 'Active'),

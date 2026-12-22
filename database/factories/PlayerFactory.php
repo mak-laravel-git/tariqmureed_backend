@@ -33,4 +33,23 @@ class PlayerFactory extends Factory
             'country_id' => null,
         ];
     }
+
+    /**
+     * A player whose career figures were fetched, so the website lists them.
+     */
+    public function withCareer(): static
+    {
+        return $this->state(fn (): array => [
+            'career' => [['type' => 'ODI', 'batting' => ['matches' => 1, 'innings' => 1, 'runs_scored' => 10]]],
+            'details_synced_at' => now(),
+        ]);
+    }
+
+    /**
+     * A player whose figures were fetched and came back empty.
+     */
+    public function withoutData(): static
+    {
+        return $this->state(fn (): array => ['career' => [], 'details_synced_at' => now()]);
+    }
 }
