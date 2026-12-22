@@ -65,7 +65,7 @@ class Team extends Model
      */
     public function scopeWithCurrentPlayers(Builder $query): void
     {
-        $query->whereHas('players', fn (Builder $players) => $players->where(fn (Builder $current) => $current
+        $query->whereHas('players', fn (Builder $players) => $players->withData()->where(fn (Builder $current) => $current
             ->where('last_played_at', '>=', now()->subYears(2))
             ->orWhereNull('date_of_birth')
             ->orWhere('date_of_birth', '>=', now()->subYears(self::OLDEST_ACTIVE_AGE))));

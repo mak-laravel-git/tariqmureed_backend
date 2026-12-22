@@ -247,6 +247,7 @@ class TeamController extends Controller
     private function currentPlayers(Team $team): Collection
     {
         $recent = $team->players()
+            ->withData()
             ->where('last_played_at', '>=', now()->subYears(2))
             ->orderByDesc('last_played_at')
             ->orderBy('fullname')
@@ -257,6 +258,7 @@ class TeamController extends Controller
         }
 
         return $team->players()
+            ->withData()
             ->where(fn (Builder $query) => $query
                 ->whereNull('date_of_birth')
                 ->orWhere('date_of_birth', '>=', now()->subYears(Team::OLDEST_ACTIVE_AGE)))

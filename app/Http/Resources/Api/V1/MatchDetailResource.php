@@ -169,7 +169,7 @@ class MatchDetailResource extends MatchResource
         return [
             'name' => $person['name'],
             'image' => $person['image'] ?? null,
-            'slug' => Player::query()->whereKey($person['id'] ?? 0)->value('slug'),
+            'slug' => Player::query()->openable()->whereKey($person['id'] ?? 0)->value('slug'),
         ];
     }
 
@@ -317,7 +317,7 @@ class MatchDetailResource extends MatchResource
     private function squads(Fixture $fixture, array $teams): array
     {
         $lineup = collect($fixture->lineup ?? []);
-        $slugs = Player::query()->whereIn('id', $lineup->pluck('id'))->pluck('slug', 'id');
+        $slugs = Player::query()->openable()->whereIn('id', $lineup->pluck('id'))->pluck('slug', 'id');
 
         return collect($teams)
             ->map(fn (Team $team): array => [

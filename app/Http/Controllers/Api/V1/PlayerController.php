@@ -31,6 +31,7 @@ class PlayerController extends Controller
         $role = $request->string('role')->value();
 
         $players = Player::query()
+            ->withData()
             ->select(['id', 'team_id', 'slug', 'fullname', 'image', 'position'])
             ->with('team:id,name,national_team')
             ->when($search !== '', fn (Builder $query) => $query->where('fullname', 'like', "%{$search}%"))
@@ -66,11 +67,11 @@ class PlayerController extends Controller
     /**
      * Player profile. Career statistics are fetched from SportMonks the first time a profile is opened,
      * and renewed after the response when they are over a week old, so a visitor does not wait for that.
-     * A failed call falls back to stored data.
+     * A failed call falls back to stored data. A player who has no career figures even after that is not a page: 404.
      */
     public function show(string $slug, SportMonksClient $client, SportMonksSyncer $syncer): PlayerPageResource
     {
-        $player = Player::query()->with('team')->where('slug', $slug)->firstOrFail();
+        $player = Player::query()->with('team')->openable()->where('slug', $slug)->firstOrFail();
 
         if ($client->isConfigured()) {
             if ($player->details_synced_at === null) {
@@ -82,6 +83,8 @@ class PlayerController extends Controller
                 defer(fn () => $this->refresh($stale, $syncer));
             }
         }
+
+        abort_if(blank($player->career), 404);
 
         return new PlayerPageResource($player);
     }

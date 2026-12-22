@@ -21,6 +21,8 @@ final class AdPlacements
         'match-sidebar' => ['label' => 'Match page: below the match details', 'size' => '320 x 128'],
         'series-sidebar' => ['label' => 'Series page: sidebar', 'size' => '320 x 128'],
         'team-sidebar' => ['label' => 'Team page: sidebar', 'size' => '320 x 128'],
+        'stats-sidebar' => ['label' => 'Statistics page: sidebar', 'size' => '300 x 250'],
+        'records-sidebar' => ['label' => 'Records page: sidebar', 'size' => '300 x 250'],
         'legal-sidebar' => ['label' => 'Privacy, Cookie and Terms pages: sidebar', 'size' => '300 x 250'],
     ];
 

@@ -52,7 +52,7 @@ class SeoController extends Controller
                 ->values(),
             'writers' => $slugs(Writer::query()->where('status', 'Active')->whereHas('articles', fn (Builder $stories) => $stories->visible())),
             'teams' => $slugs(Team::query()->withCurrentPlayers()),
-            'players' => $slugs(Player::query()->whereNotNull('career')->whereJsonLength('career', '>', 0)),
+            'players' => $slugs(Player::query()->withData()),
             'series' => $slugs(League::query()->whereHas('fixtures')),
             // Matches of the last 30 days and the next 24 hours: older scorecards are not worth a crawl budget, and a
             // match further ahead has only its two team names to show.
