@@ -8,8 +8,10 @@ use App\Models\Fixture;
 use App\Models\League;
 use App\Models\Player;
 use App\Models\Team;
+use App\Models\Video;
 use App\Models\Writer;
 use App\Support\SeoPages;
+use App\Support\SeriesContent;
 use App\Support\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -53,7 +55,12 @@ class SeoController extends Controller
             'writers' => $slugs(Writer::query()->where('status', 'Active')->whereHas('articles', fn (Builder $stories) => $stories->visible())),
             'teams' => $slugs(Team::query()->withCurrentPlayers()),
             'players' => $slugs(Player::query()->withData()),
-            'series' => $slugs(League::query()->whereHas('fixtures')),
+            'videos' => $slugs(Video::query()->visible()),
+            'series' => League::query()->whereHas('fixtures')->orderBy('slug')->limit(10000)->get()
+                ->filter(fn (League $league): bool => SeriesContent::isIndexable($league))
+                ->pluck('slug')
+                ->values()
+                ->all(),
             // Matches of the last 30 days and the next 24 hours: older scorecards are not worth a crawl budget, and a
             // match further ahead has only its two team names to show.
             'matches' => Fixture::query()
