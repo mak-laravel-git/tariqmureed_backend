@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\Admin\SeoController as AdminSeoController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\SportMonksIntegrationController;
 use App\Http\Controllers\Api\V1\Admin\StaffController as AdminStaffController;
+use App\Http\Controllers\Api\V1\Admin\VideoController as AdminVideoController;
 use App\Http\Controllers\Api\V1\Admin\WriterController as AdminWriterController;
 use App\Http\Controllers\Api\V1\ArticleController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Api\V1\StaffProfileController;
 use App\Http\Controllers\Api\V1\StatsController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TickerController;
+use App\Http\Controllers\Api\V1\VideoController;
 use App\Http\Controllers\Api\V1\VisitController;
 use App\Http\Controllers\Api\V1\WriterController;
 use App\Http\Middleware\UseVisitorTimezone;
@@ -113,7 +115,7 @@ Route::get('articles/most-read', [ArticleController::class, 'mostRead'])->name('
 Route::get('articles', [ArticleController::class, 'index'])->name('articles.index');
 Route::get('articles/{slug}', [ArticleController::class, 'show'])->name('articles.show');
 Route::get('articles/{slug}/exists', [ArticleController::class, 'exists'])->name('articles.exists');
-Route::get('exists/{type}/{slug}', PageExistsController::class)->whereIn('type', ['matches', 'players', 'teams', 'series', 'writers'])->name('pages.exists');
+Route::get('exists/{type}/{slug}', PageExistsController::class)->whereIn('type', ['matches', 'players', 'teams', 'series', 'writers', 'videos'])->name('pages.exists');
 Route::get('news', NewsController::class)->name('news');
 Route::get('categories/footer', [CategoryController::class, 'footer'])->name('categories.footer');
 Route::get('rankings', RankingController::class)->name('rankings');
@@ -121,6 +123,9 @@ Route::get('stats', [StatsController::class, 'stats'])->name('stats');
 Route::get('stats/highlights', [StatsController::class, 'highlights'])->name('stats.highlights');
 Route::get('stats/batting-leaders', [StatsController::class, 'battingLeaders'])->name('stats.batting-leaders');
 Route::get('records', [StatsController::class, 'records'])->name('records');
+Route::get('videos', [VideoController::class, 'index'])->name('videos.index');
+Route::get('videos/highlights', [VideoController::class, 'highlights'])->name('videos.highlights');
+Route::get('videos/{slug}', [VideoController::class, 'show'])->name('videos.show');
 Route::get('writers', [WriterController::class, 'index'])->name('writers.index');
 Route::get('writers/{slug}', [WriterController::class, 'show'])->name('writers.show');
 Route::get('writers/{slug}/articles', [WriterController::class, 'articles'])->name('writers.articles');
@@ -214,6 +219,15 @@ Route::prefix('admin')->name('admin.')->middleware('auth:sanctum')->group(functi
             Route::delete('{id}', 'destroy')->middleware("can:{$permission}.delete")->name('destroy');
         });
     }
+
+    // Videos are part of the media library, so its permissions apply: index lists and shows, create adds and edits.
+    Route::prefix('videos')->name('videos.')->controller(AdminVideoController::class)->group(function () {
+        Route::get('/', 'index')->middleware('can:media.index')->name('index');
+        Route::post('/', 'store')->middleware('can:media.create')->name('store');
+        Route::get('{id}', 'show')->middleware('can:media.index')->name('show');
+        Route::put('{id}', 'update')->middleware('can:media.create')->name('update');
+        Route::delete('{id}', 'destroy')->middleware('can:media.delete')->name('destroy');
+    });
 
     Route::get('media', [AdminMediaController::class, 'index'])->middleware('can:media.index')->name('media.index');
     Route::post('media', [AdminMediaController::class, 'store'])->middleware('can:media.create')->name('media.store');

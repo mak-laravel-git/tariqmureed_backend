@@ -33,5 +33,5 @@ it('does not count a writer who is not active', function () {
 });
 
 it('answers 404 for a kind of page it does not know', function () {
-    $this->getJson('/api/v1/exists/videos/the-slug')->assertNotFound();
+    $this->getJson('/api/v1/exists/podcasts/the-slug')->assertNotFound();
 });
