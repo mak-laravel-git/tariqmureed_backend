@@ -29,8 +29,9 @@ function signInAsSeoAdmin(RoleEnum $role = RoleEnum::ADMIN): void
 it('serves the global SEO settings and the text of every page to the website', function () {
     $data = $this->getJson('/api/v1/seo')->assertOk()->json('data');
 
-    expect($data['settings'])->toHaveKeys(['seoSiteUrl', 'seoTitleTemplate', 'seoDefaultImage', 'seoTwitterHandle', 'seoIndexing', 'seoGoogleVerification', 'seoBingVerification'])
+    expect($data['settings'])->toHaveKeys(['seoSiteUrl', 'seoTitleTemplate', 'seoDefaultImage', 'seoTwitterHandle', 'seoIndexing', 'seoIndexDataPages', 'seoGoogleVerification', 'seoBingVerification'])
         ->and($data['settings']['seoIndexing'])->toBeTrue()
+        ->and($data['settings']['seoIndexDataPages'])->toBeFalse()
         ->and($data['settings']['seoTitleTemplate'])->toBe('%s | TMN Sport')
         ->and($data['pages'])->toHaveKeys(['/', '/news', '/live-scores', '/videos'])
         ->and($data['pages']['/news']['title'])->toBe('Latest Cricket News and Analysis')
@@ -88,6 +89,23 @@ it('saves the global SEO settings with the website settings and validates them',
     $this->putJson('/api/v1/admin/settings', ['seoSiteUrl' => 'tmnsport.com'])->assertUnprocessable()->assertJsonValidationErrors('seoSiteUrl');
     $this->putJson('/api/v1/admin/settings', ['seoTwitterHandle' => '@bad handle!'])->assertUnprocessable()->assertJsonValidationErrors('seoTwitterHandle');
     $this->putJson('/api/v1/admin/settings', ['seoGoogleVerification' => '<meta name="x" content="y">'])->assertUnprocessable()->assertJsonValidationErrors('seoGoogleVerification');
+});
+
+it('keeps the data pages out of search until an admin switches them on', function () {
+    signInAsSeoAdmin();
+
+    $health = fn () => collect($this->getJson('/api/v1/admin/seo')->assertOk()->json('data.health'))->keyBy('key');
+
+    expect($health()['data-pages']['status'])->toBe('good');
+
+    $this->putJson('/api/v1/admin/settings', ['seoIndexDataPages' => true])->assertOk()->assertJsonPath('data.seoIndexDataPages', true);
+
+    expect($this->getJson('/api/v1/seo')->json('data.settings.seoIndexDataPages'))->toBeTrue()
+        ->and($health()['data-pages']['status'])->toBe('info');
+
+    $this->putJson('/api/v1/admin/settings', ['seoIndexDataPages' => false])->assertOk();
+
+    expect($this->getJson('/api/v1/seo')->json('data.settings.seoIndexDataPages'))->toBeFalse();
 });
 
 it('reports what to fix on the SEO screen', function () {

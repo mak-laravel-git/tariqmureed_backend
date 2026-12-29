@@ -42,6 +42,9 @@ final class SiteSettings
         'seoDefaultImage' => '',
         'seoTwitterHandle' => '',
         'seoIndexing' => true,
+        // Players, teams, matches, series, rankings and the other pages built from sports data: kept out of search
+        // (noindex and no sitemap entry) until this is switched on, for example once AdSense has approved the site.
+        'seoIndexDataPages' => false,
         'seoGoogleVerification' => '',
         'seoBingVerification' => '',
     ];
@@ -50,7 +53,7 @@ final class SiteSettings
     private const PUBLIC = [
         'websiteName', 'contactEmail', 'contactAddress', 'gaMeasurementId', 'adsenseClientId', 'adsenseDefaultSlot', 'showSampleAds', 'consentMode',
         'socialX', 'socialFacebook', 'socialInstagram', 'socialYoutube', 'socialTiktok', 'socialWhatsapp',
-        'seoSiteUrl', 'seoTitleTemplate', 'seoDefaultImage', 'seoTwitterHandle', 'seoIndexing', 'seoGoogleVerification', 'seoBingVerification',
+        'seoSiteUrl', 'seoTitleTemplate', 'seoDefaultImage', 'seoTwitterHandle', 'seoIndexing', 'seoIndexDataPages', 'seoGoogleVerification', 'seoBingVerification',
     ];
 
     /**

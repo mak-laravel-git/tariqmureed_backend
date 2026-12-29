@@ -69,6 +69,7 @@ it('serves default public settings before anything is saved', function () {
             'seoDefaultImage' => '',
             'seoTwitterHandle' => '',
             'seoIndexing' => true,
+            'seoIndexDataPages' => false,
             'seoGoogleVerification' => '',
             'seoBingVerification' => '',
         ]]);
