@@ -91,6 +91,7 @@ class SeoController extends Controller
 
         return [
             $check('indexing', 'Search engines are allowed', (bool) $settings['seoIndexing'], $settings['seoIndexing'] ? 'The site can appear in Google and Bing.' : 'Indexing is switched off: search engines are told to stay away.', 'error'),
+            $check('data-pages', 'Data pages are hidden from search', ! $settings['seoIndexDataPages'], $settings['seoIndexDataPages'] ? 'Players, teams, matches, series and rankings may be listed by search engines.' : 'Players, teams, matches, series and rankings stay open to visitors but are marked "do not index" and left out of the sitemap.', 'info'),
             $check('site-url', 'Website address is set', filled($settings['seoSiteUrl']), filled($settings['seoSiteUrl']) ? (string) $settings['seoSiteUrl'] : 'Set the live address (https://tmnsport.com) so sitemap.xml and share links use it.'),
             $check('image', 'Default share picture is set', filled($settings['seoDefaultImage']), filled($settings['seoDefaultImage']) ? 'Shown when a page is shared and has no picture of its own.' : 'Choose a picture for links shared on social networks.'),
             $check('google', 'Google Search Console is verified', filled($settings['seoGoogleVerification']), filled($settings['seoGoogleVerification']) ? 'Verification tag is on every page.' : 'Add the verification code from Google Search Console.'),

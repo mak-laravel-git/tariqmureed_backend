@@ -43,6 +43,7 @@ class UpdateSettingsRequest extends FormRequest
             'seoDefaultImage' => ['sometimes', 'nullable', 'string', 'max:500'],
             'seoTwitterHandle' => ['sometimes', 'nullable', 'regex:/^@?[A-Za-z0-9_]{1,15}$/'],
             'seoIndexing' => ['sometimes', 'boolean'],
+            'seoIndexDataPages' => ['sometimes', 'boolean'],
             'seoGoogleVerification' => ['sometimes', 'nullable', 'regex:/^[A-Za-z0-9_-]{10,120}$/'],
             'seoBingVerification' => ['sometimes', 'nullable', 'regex:/^[A-Za-z0-9_-]{10,120}$/'],
         ];
